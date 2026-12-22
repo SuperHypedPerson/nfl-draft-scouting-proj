@@ -14,6 +14,7 @@ host as plain files. If several people ever need to save grades in one place, th
 | `players/<id>.json` | Everything on the profile page |
 | `teams.json` | Record, needs with their inputs, archetype demand, picks owned, targets for each pick |
 | `matrix.json` | Target Score for all 32 teams against the top 50 |
+| `reference.json` | Percentiles of drafted players since 2019, the bar the weight lab grades against |
 | `film/<id>.json` | Notes from the film agents. The pipeline never writes or deletes these |
 
 ## Fields worth explaining

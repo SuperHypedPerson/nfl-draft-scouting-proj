@@ -301,6 +301,7 @@ def main():
                "archetype": g["archetype"] if g else None, "fit": g["fits"][0]["fit"] if g and g["archetype"] else None,
                "edp": e.get("edp") if e.get("mocks") else None, "mocks": e.get("mocks", 0), "gap": gap,
                "height_in": p["height"], "weight_lb": p["weight"], "years_out": season - p["hs_year"] + 1,
+               "fits": {f["name"]: f["fit"] for f in g["fits"]} if g else {},
                "pcts": {k: round(v) for k, v in g["pcts"].items() if k not in ("height", "weight")} if g else {}}
         trend = []
         for y in sorted(p["years"]):
@@ -336,12 +337,19 @@ def main():
     top = [r for r in board if r["draft_year"] == year][:50]
     write("matrix.json", {"players": [r["id"] for r in top],
                           "scores": {t: [round(scores[t, int(r["id"])]["score"]) for r in top] for t in teams.TEAMS}})
+    # Percentiles of the drafted players, so the weight lab can rebuild the bar for any set of weights.
+    bar = {}
+    for pos, ms in pos_cfg.items():
+        ids = [m["id"] for m in ms if m["kind"] in ("direct", "proxy")]
+        rows_ = [pc for a, pc in scorer.ref_pcts.items() if people[a]["pos"] == pos and scorer.enough_play(pos, pc)]
+        bar[pos] = {"metrics": ids, "rows": [[round(pc[i]) if i in pc else None for i in ids] for pc in rows_]}
+    write("reference.json", bar)
     write("meta.json", {
         "season": season, "draft_year": year, "generated": str(today), "data_date": asof, "nfl_through": table["through"],
         "versions": {"positions": positions["version"], "archetypes": archetypes["version"], "scoring": cfg["version"], "teams": tcfg["version"]},
         "positions": pos_cfg, "archetypes": arch_cfg, "extra_labels": cfg["extra_labels"], "position_value": cfg["position_value"],
         "board_value": cfg["board_value"], "trust": trust, "full_coverage": cfg["trust"]["full_coverage"], "availability": cfg["availability"],
-        "ref_raw": {k: v[:: max(1, len(v) // 100)] for (k, tested_), v in scorer.ref_raw.items() if not tested_},
+        "targeting": {"weights": tcfg["target_weights"], "need_weights": tcfg["need_weights"], **tcfg["availability"], "unlisted": UNLISTED},
         "model_report": report, "test_classes": tested[1:], "growth": growth,
         "mocks": sorted({(m["source"], m["author"], m["date"], m["url"]) for m in mock_rows}, key=lambda m: m[2], reverse=True)})
     model_report(report, tested, trust, len(past), total)
