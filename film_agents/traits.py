@@ -74,7 +74,7 @@ POSITIONS: dict[str, Position] = {
         "Note whether he starts next to the tackle or split out. Give blocking as much attention as receiving.",
         (
             T("run_block", "Run blocking", "fits his hands, moves his feet and displaces the defender, or falls off the block"),
-            T("pass_block", "Pass protection", "stays square to an edge rusher, or is beaten around or through"),
+            T("pass_protection", "Pass protection", "stays square to an edge rusher, or is beaten around or through"),
             T("route_running", "Route running", "finds open space in zones and separates at the break, or drifts and rounds routes"),
             T("contested_catch", "Contested catches", "shields the defender and catches through contact, or loses the ball"),
             T("yards_after_catch", "After the catch", "breaks tackles or outruns linebackers, or goes down at once"),
