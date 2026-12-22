@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/data";
-import { mark, metricLabel, POS_NAME, shownGrade, size, TIP } from "@/lib/format";
+import { mark, metricLabel, POS_NAME, rankText, shownGrade, size, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { BoardPlayer } from "@/lib/types";
 import { Radar } from "../Charts";
@@ -22,7 +22,7 @@ export function Compare({ ids }: { ids: string[] }) {
 
   const rows: [ReactNode, (p: BoardPlayer) => ReactNode][] = [
     [<Tip key="g" text={TIP.grade}>Grade</Tip>, (p) => <Grade p={p} />],
-    [<Tip key="b" text={TIP.board}>Board rank</Tip>, (p) => `${p.rank ?? "–"} in ${p.draft_year}`],
+    [<Tip key="b" text={TIP.board}>Board rank</Tip>, (p) => `${rankText(p.rank)} in ${p.draft_year}`],
     [<Tip key="m" text={TIP.edp}>Mock pick</Tip>, (p) => (p.edp ? Math.round(p.edp) : dash)],
     ["Archetype", (p) => p.archetype?.join(" / ") ?? "No clear fit"],
     ["Size", (p) => size(p)],

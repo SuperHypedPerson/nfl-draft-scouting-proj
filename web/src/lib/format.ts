@@ -34,7 +34,15 @@ export const height = (inches: number | null) => (inches == null ? null : `${Mat
 export const size = (p: Pick<BoardPlayer, "height_in" | "weight_lb">) =>
   [height(p.height_in), p.weight_lb && `${Math.round(p.weight_lb)} lb`].filter(Boolean).join(", ") || "Size not listed";
 export const pct = (x: number) => `${Math.round(100 * x)}%`;
-export const signed = (x: number, digits = 0) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(digits);
+export const signed = (x: number, digits = 0) => {
+  const n = Math.abs(x).toFixed(digits);
+  return (Number(n) === 0 ? "" : x > 0 ? "+" : "−") + n;
+};
+/** Ranks deep in the pool rest on tiny differences, so they are shown only as "450+". */
+const DEEP = 450;
+export const rankText = (rank: number | null) => (rank == null ? "–" : rank > DEEP ? `${DEEP}+` : String(rank));
+export const gapText = (p: Pick<BoardPlayer, "gap" | "rank" | "edp">) =>
+  p.gap == null ? "–" : p.rank! > DEEP ? `−${Math.floor((DEEP - p.edp!) / 10) * 10}+` : signed(p.gap);
 export const shownGrade = (g: number) => Math.min(99, Math.round(g));
 export const ordinal = (n: number) => {
   const t = n % 100;

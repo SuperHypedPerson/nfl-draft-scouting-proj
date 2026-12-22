@@ -2,7 +2,7 @@
 
 import { FilmRoom } from "@/components/film/FilmRoom";
 import { useFile, useSaved, useStore } from "@/lib/data";
-import { fill, mark, metricLabel, ordinal, pct, POS_NAME, rawValue, size, TIP } from "@/lib/format";
+import { fill, mark, metricLabel, ordinal, pct, POS_NAME, rankText, rawValue, size, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Metric, Profile } from "@/lib/types";
 import { Trend } from "../Charts";
@@ -26,7 +26,7 @@ function Sheet({ p }: { p: Profile }) {
   const { meta } = useStore();
   const future = p.draft_year > meta.draft_year;
   const facts = [
-    ["Board rank", p.rank ? ordinal(p.rank) : "–", TIP.board],
+    ["Board rank", p.rank && p.rank <= 450 ? ordinal(p.rank) : rankText(p.rank), TIP.board],
     [`${p.pos} rank`, p.pos_rank ? ordinal(p.pos_rank) : "–", "His place among this class at the position, on grade alone."],
     ["Mock pick", p.edp ? String(Math.round(p.edp)) : "None", p.edp ? `${TIP.edp}\nNamed in ${p.mocks} of ${meta.mocks.length} mocks${p.mock_range ? `, from pick ${p.mock_range[0]} to ${p.mock_range[1]}` : ""}.` : TIP.edp],
     ["Data", `${Math.round(100 * p.coverage)}%`, TIP.coverage],
@@ -74,7 +74,7 @@ function Sheet({ p }: { p: Profile }) {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
           <Breakdown p={p} />
-          <Card title={<span className="sr-only">Film</span>}><FilmRoom player={{ id: p.id }} /></Card>
+          <Card><FilmRoom player={{ id: p.id }} /></Card>
           <Similar p={p} />
         </div>
         <div className="grid min-w-0 gap-4">

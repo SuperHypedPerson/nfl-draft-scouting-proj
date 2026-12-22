@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useStore } from "@/lib/data";
-import { signed } from "@/lib/format";
+import { gapText, rankText } from "@/lib/format";
 import type { BoardPlayer, Pos } from "@/lib/types";
 import { Scatter } from "../Charts";
 import { Card, Page, PlayerLink, PosBadge, PosPicker } from "../ui";
@@ -14,8 +14,8 @@ function List({ rows }: { rows: BoardPlayer[] }) {
       {rows.map((p) => (
         <li key={p.id} className="flex min-h-11 items-center gap-3 border-t border-line first:border-0">
           <PosBadge pos={p.pos} />
-          <span className="min-w-0 flex-1 leading-tight"><PlayerLink p={p} /><span className="block text-xs text-muted">Board {p.rank}, mocks {Math.round(p.edp!)}</span></span>
-          <b className="font-semibold">{signed(p.gap!)}</b>
+          <span className="min-w-0 flex-1 leading-tight"><PlayerLink p={p} /><span className="block text-xs text-muted">Board {rankText(p.rank)}, mocks {Math.round(p.edp!)}</span></span>
+          <b className="font-semibold">{gapText(p)}</b>
         </li>
       ))}
     </ul>

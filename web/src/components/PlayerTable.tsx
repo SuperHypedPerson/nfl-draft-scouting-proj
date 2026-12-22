@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/data";
-import { ordinal, signed, size, TIP } from "@/lib/format";
+import { gapText, ordinal, rankText, signed, size, TIP } from "@/lib/format";
 import type { BoardPlayer } from "@/lib/types";
 import { button, Confidence, Grade, PlayerLink, PosBadge, Score } from "./ui";
 
@@ -21,7 +21,7 @@ export interface Column {
 const dash = <span className="text-muted">–</span>;
 
 export const COLUMNS = {
-  rank: { id: "rank", label: "Rank", tip: TIP.board, up: true, sort: (p) => p.rank, cell: (p) => <span className="font-semibold">{p.rank ?? dash}</span> },
+  rank: { id: "rank", label: "Rank", tip: TIP.board, up: true, sort: (p) => p.rank, cell: (p) => <span className="font-semibold">{rankText(p.rank)}</span> },
   player: {
     id: "player", label: "Player", up: true, wide: true, sort: (p) => p.name,
     cell: (p) => (
@@ -36,7 +36,7 @@ export const COLUMNS = {
   archetype: { id: "archetype", label: "Archetype", tip: TIP.archetype, up: true, wide: true, sort: (p) => p.archetype?.[0], cell: (p) => p.archetype?.join(" / ") ?? <span className="text-muted">No clear fit</span> },
   confidence: { id: "confidence", label: "Confidence", tip: TIP.confidence, sort: (p) => p.coverage, cell: (p) => <Confidence level={p.confidence} /> },
   edp: { id: "edp", label: "Mock pick", tip: TIP.edp, up: true, sort: (p) => p.edp, cell: (p) => (p.edp ? Math.round(p.edp) : dash) },
-  gap: { id: "gap", label: "Against mocks", tip: TIP.gap, sort: (p) => p.gap, cell: (p) => (p.gap == null ? dash : signed(p.gap)) },
+  gap: { id: "gap", label: "Against mocks", tip: TIP.gap, sort: (p) => p.gap, cell: (p) => (gapText(p)) },
   posRank: { id: "posRank", label: "Position rank", up: true, sort: (p) => p.pos_rank, cell: (p) => (p.pos_rank ? ordinal(p.pos_rank) : dash) },
   board: { id: "board", label: "Board value", tip: TIP.board, sort: (p) => p.board, cell: (p) => p.board?.toFixed(1) ?? dash },
   size: { id: "size", label: "Size", sort: (p) => p.weight_lb, cell: (p) => size(p) },
@@ -115,8 +115,8 @@ export function PlayerTable({ players, columns, sort: first = "rank", tiers, emp
 
       <div className="md:hidden">
         <label className="mb-3 flex items-center gap-2 text-sm text-muted">
-          Sort by
-          <select className="h-11 flex-1 rounded-lg border border-line bg-card px-3 text-base text-ink" value={by.id} onChange={(e) => setSort({ id: e.target.value, down: !columns.find((c) => c.id === e.target.value)!.up })}>
+          <span className="whitespace-nowrap">Sort by</span>
+          <select className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-base text-ink" value={by.id} onChange={(e) => setSort({ id: e.target.value, down: !columns.find((c) => c.id === e.target.value)!.up })}>
             {columns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
@@ -139,7 +139,7 @@ function PlayerCard({ p, extra }: { p: BoardPlayer; extra: Column[] }) {
     <li className="rounded-lg border border-line bg-card p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="mr-2 font-semibold">{p.rank ?? "–"}</span>
+          <span className="mr-2 font-semibold">{rankText(p.rank)}</span>
           <PlayerLink p={p} />
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
             <PosBadge pos={p.pos} /> {p.school}

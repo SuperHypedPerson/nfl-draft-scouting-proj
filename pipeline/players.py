@@ -110,7 +110,7 @@ def add_positions(people, drafted_pos, listed_pos):
 
 def drafted(people, draft_year):
     """Match drafted players to college ids. Returns {athlete id: draft row}."""
-    ids = nfl("players").select("gsis_id", "espn_id", "ngs_position", roster_pos="position").drop_nulls("gsis_id").unique("gsis_id")
+    ids = nfl("players").select("gsis_id", "espn_id", "ngs_position", roster_pos="position").drop_nulls("gsis_id").unique("gsis_id", keep="first", maintain_order=True)
     d = nfl("draft_picks").filter(pl.col("season").is_between(2019, draft_year - 1)).join(ids, on="gsis_id", how="left")
     by_name = {}
     for aid, p in people.items():

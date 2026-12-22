@@ -6,7 +6,12 @@ import type { BoardPlayer, Meta, Team } from "./types";
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const cache = new Map<string, Promise<unknown>>();
 
+// Some hosts limit the number of files. A build with NEXT_PUBLIC_PLAYER_BUNDLE set reads every profile from one file.
+const bundled = Boolean(process.env.NEXT_PUBLIC_PLAYER_BUNDLE);
+
 export function load<T>(name: string): Promise<T> {
+  const profile = bundled && /^players\/(.+)\.json$/.exec(name);
+  if (profile) return load<Record<string, T>>("players.json").then((all) => all[profile[1]]);
   let hit = cache.get(name);
   if (!hit) {
     hit = fetch(`${base}/data/${name}`).then((r) => {

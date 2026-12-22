@@ -351,7 +351,7 @@ def main():
         "board_value": cfg["board_value"], "trust": trust, "full_coverage": cfg["trust"]["full_coverage"], "availability": cfg["availability"],
         "targeting": {"weights": tcfg["target_weights"], "need_weights": tcfg["need_weights"], **tcfg["availability"], "unlisted": UNLISTED},
         "model_report": report, "test_classes": tested[1:], "growth": growth,
-        "mocks": sorted({(m["source"], m["author"], m["date"], m["url"]) for m in mock_rows}, key=lambda m: m[2], reverse=True)})
+        "mocks": sorted({(m["source"], m["author"], m["date"], m["url"]) for m in mock_rows}, key=lambda m: (m[2], m[0]), reverse=True)})
     model_report(report, tested, trust, len(past), total)
     print(f"{len(board)} prospects; matched {len(past)} of {total} drafted players since 2019")
     print("not matched, drafted:", len(missed), "| mocks:", sorted({m[0] for m in mock_miss}), "| status:", sorted({m[0] for m in stat_miss}))

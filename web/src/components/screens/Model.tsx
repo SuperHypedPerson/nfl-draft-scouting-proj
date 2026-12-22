@@ -60,7 +60,7 @@ export function Model() {
         <Card title="Mock drafts used">
           <ul className="text-sm">
             {meta.mocks.map(([source, author, date, url]) => (
-              <li key={source} className="flex justify-between gap-3 border-t border-line py-1.5 first:border-0"><a className="underline" href={url}>{source}{author && `, ${author}`}</a><span className="whitespace-nowrap text-muted">{day(date)}</span></li>
+              <li key={source} className="flex justify-between gap-3 border-t border-line py-1.5 first:border-0"><a className="underline" href={url}>{source}{author && author !== source && `, ${author}`}</a><span className="whitespace-nowrap text-muted">{day(date)}</span></li>
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted">Model versions: positions {meta.versions.positions}, archetypes {meta.versions.archetypes}, teams {meta.versions.teams}. Built {day(meta.generated)}.</p>

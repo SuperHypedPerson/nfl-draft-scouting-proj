@@ -162,7 +162,7 @@ function PickCard({ pick, targets, first }: { pick: Pick; targets: Target[]; fir
             <th scope="col" className="pb-1 font-medium">Player</th>
             <th scope="col" className="hidden pb-1 pl-3 font-medium sm:table-cell"><Tip text={TIP.need}>Need</Tip></th>
             <th scope="col" className="hidden pb-1 pl-3 font-medium sm:table-cell"><Tip text={TIP.match}>Match</Tip></th>
-            <th scope="col" className="pb-1 pl-3 font-medium"><Tip text={TIP.avail}>There</Tip></th>
+            <th scope="col" className="pb-1 pl-3 font-medium"><Tip text={TIP.avail}>Still there</Tip></th>
             <th scope="col" className="pb-1 pl-3 font-medium"><Tip text={TIP.target}>Target score</Tip></th>
           </tr>
         </thead>

@@ -16,7 +16,7 @@ export function Matrix() {
   if (file.state === "error") return <Problem>The target matrix did not load.</Problem>;
   const cols = file.data.players.map((id, i) => ({ p: byId.get(id)!, i })).filter(({ p }) => !pos || p.pos === pos);
   return (
-    <Page title="Target matrix" intro={<>How well each of the top 50 players in {meta.draft_year} suits every team. Dark cells are the <Tip text={TIP.target}>best matches</Tip>. Teams are in draft order.</>}>
+    <Page title="Target matrix" intro={<>How well each of the top 50 players in {meta.draft_year} suits every team. The boldest cells are the <Tip text={TIP.target}>best matches</Tip>. Teams are in draft order.</>}>
       <PosPicker all value={pos} onChange={setPos} />
       {cols.length ? (
         <div className="mt-4 max-h-[75dvh] overflow-auto rounded-lg border border-line bg-card" tabIndex={0} role="region" aria-label="Target matrix, scrolls sideways">

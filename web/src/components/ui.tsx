@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { fill, POS_NAME, POSITIONS, shownGrade, TIP } from "@/lib/format";
+import { fill, mark, POS_NAME, POSITIONS, shownGrade, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { BoardPlayer, Pos } from "@/lib/types";
 
@@ -75,7 +75,7 @@ const step = (v: number) => (v >= 90 ? 5 : v >= 75 ? 4 : v >= 50 ? 3 : v >= 25 ?
 /** A grade or percentile on the slate ramp. Missing is a dash, never zero. */
 export function Score({ value, big }: { value: number | null | undefined; big?: boolean }) {
   if (value == null) return <span className="text-muted" aria-label="Not available">–</span>;
-  const s = step(value);
+  const s = step(Math.round(value));
   return (
     <span
       className={`inline-block rounded text-center font-semibold ${big ? "min-w-16 px-2 py-1 text-3xl" : "w-9 py-0.5 text-sm"}`}
@@ -177,9 +177,9 @@ export function Select({ label, value, onChange, options }: {
   options: (string | [value: string, label: string])[];
 }) {
   return (
-    <label className="grid gap-1 text-xs text-muted">
+    <label className="grid min-w-0 gap-1 text-xs text-muted">
       {label}
-      <select className={`${field} text-ink`} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={`${field} w-full min-w-0 text-ink`} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => {
           const [v, l] = Array.isArray(o) ? o : [o, o];
           return <option key={v} value={v}>{l}</option>;
@@ -205,7 +205,7 @@ export function PosPicker({ value, onChange, all }: { value: Pos | null; onChang
             className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold sm:h-9"
             style={on ? { background: p ? fill(p) : "var(--ink)", borderColor: "transparent", color: p ? "#fff" : "var(--bg)" } : { borderColor: "var(--line)", background: "var(--card)" }}
           >
-            {p && !on && <span className="size-2 rounded-full" style={{ background: fill(p) }} />}
+            {p && !on && <span className="size-2 rounded-full" style={{ background: mark(p) }} />}
             {p ?? "All"}
           </button>
         );

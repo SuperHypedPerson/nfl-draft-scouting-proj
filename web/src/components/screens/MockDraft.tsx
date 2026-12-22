@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/data";
-import { TEAM_COLOR } from "@/lib/format";
+import { rankText, TEAM_COLOR } from "@/lib/format";
 import { simulatePick, targetScore, teamNeeds, type Needs } from "@/lib/model";
 import { link } from "@/lib/route";
 import type { BoardPlayer, Pick, Team } from "@/lib/types";
@@ -66,7 +66,7 @@ export function MockDraft() {
             {choices.map(({ p, s }) => (
               <li key={p.id} className="flex min-h-12 items-center gap-2 border-t border-line text-sm">
                 <PosBadge pos={p.pos} />
-                <span className="min-w-0 flex-1 leading-tight"><PlayerLink p={p} /><span className="block text-xs text-muted">Board {p.rank}{p.edp && `, mocks ${Math.round(p.edp)}`}</span></span>
+                <span className="min-w-0 flex-1 leading-tight"><PlayerLink p={p} /><span className="block text-xs text-muted">Board {rankText(p.rank)}{p.edp && `, mocks ${Math.round(p.edp)}`}</span></span>
                 <Score value={s.score} />
                 <button type="button" className="min-h-9 rounded-lg border border-line px-3 font-medium hover:bg-wash" onClick={() => (setMade([...made, { pick: next, player: p }]), setRunning(true))}>Draft<span className="sr-only"> {p.name}</span></button>
               </li>

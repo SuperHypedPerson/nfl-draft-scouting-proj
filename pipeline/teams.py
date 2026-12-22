@@ -81,7 +81,7 @@ def roster(season):
     s = nfl("snaps", season).filter(pl.col("game_type") == "REG")
     games = s.group_by("team").agg(g=pl.col("week").n_unique())
     s = s.with_columns(p=pl.max_horizontal("offense_pct", "defense_pct"), n=pl.max_horizontal("offense_snaps", "defense_snaps"))
-    share = s.group_by("pfr_player_id", "team").agg(s=pl.col("p").sum(), snaps=pl.col("n").sum(), last=pl.col("week").max()).join(games, on="team")
+    share = s.group_by("pfr_player_id", "team").agg(s=pl.col("p").sum(), snaps=pl.col("n").sum(), last=pl.col("week").max()).join(games, on="team").sort("pfr_player_id", "team")
     now = {r["gsis_id"]: FIX.get(r["team"], r["team"]) for r in nfl("rosters", season).iter_rows(named=True) if r["status"] not in ("CUT", "RET")}
     ends = {}
     for c in nfl("contracts").filter("is_active").iter_rows(named=True):
@@ -189,7 +189,7 @@ def demand(players, fits, archetypes, season, coaches, minimum=70):
     use = defaultdict(lambda: defaultdict(float))
     for y in range(season - 2, season + 1):
         s = nfl("snaps", y).filter(pl.col("game_type") == "REG").with_columns(p=pl.max_horizontal("offense_pct", "defense_pct"))
-        for pid, t, sh in s.group_by("pfr_player_id", "team").agg(pl.col("p").sum() / 17).iter_rows():
+        for pid, t, sh in s.group_by("pfr_player_id", "team").agg(pl.col("p").sum() / 17).sort("pfr_player_id", "team").iter_rows():
             t, f = FIX.get(t, t), fits.get(str(pfr.get(pid)))
             if f and coaches[season].get(t) == coaches[y].get(t):
                 pos, fs = f

@@ -74,7 +74,8 @@ class Scorer:
         for r in features.iter_rows():
             aid, metric, value, n, season = r
             if aid in people:
-                self.values[aid, metric][season] = (value, n)
+                # Rounded so that ties stay ties however the rows were summed.
+                self.values[aid, metric][season] = (round(value, 9) if value is not None else value, n)
         self.low = {(pos, m["id"]) for pos, ms in positions.items() for m in ms if m.get("low")}
         self.regulars = self._regulars()
 
@@ -112,7 +113,7 @@ class Scorer:
                 lift = self.cfg["schedule_weight"] * sos.get(y, 0.0)
                 z += -lift if (pos, metric) in self.low else lift
             parts.append((self.cfg["season_blend"][min(through - y, 2)], z))
-        return sum(w * z for w, z in parts) / sum(w for w, _ in parts) if parts else None
+        return round(sum(w * z for w, z in parts) / sum(w for w, _ in parts), 9) if parts else None
 
     def profile(self, aid, through):
         """All standardised inputs for a player as he looked after a given season."""

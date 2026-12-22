@@ -151,8 +151,8 @@ def defense(season, current, p, passes):
         g = g.join(d.select(pl.col("athlete_id").alias("athlete"), "game_id", hurries="hurries"), on=["athlete", "game_id"], how="left")
     else:
         g = g.with_columns(hurries=pl.lit(None, pl.Float64))
-    g = g.unique(["athlete", "game_id"])
-    home = g.drop_nulls("def").group_by("athlete").agg(team=pl.col("def").mode().first())
+    g = g.sort("athlete", "game_id", "def", "solo", "tfl").unique(["athlete", "game_id"], keep="last", maintain_order=True)
+    home = g.drop_nulls("def").group_by("athlete").agg(team=pl.col("def").mode().min())
     g = g.join(home, on="athlete").with_columns(pl.col("solo", "stops", "sacks", "tfl", "pd", "ints").fill_null(0))
     totals = g.group_by("team", "game_id").agg(t_solo=pl.col("solo").sum(), t_tfl=pl.col("tfl").sum())
     opp = passes.group_by(pl.col("def").alias("team"), "game_id").agg(

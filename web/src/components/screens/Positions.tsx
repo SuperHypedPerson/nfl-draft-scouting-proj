@@ -78,7 +78,7 @@ export function Position({ pos }: { pos: Pos }) {
       <PlayerTable
         players={rows}
         sort="posRank"
-        columns={[C.posRank, C.player, C.grade, C.archetype, C.size, ...usable.slice(0, 7).map((m) => metricColumn(m.id, m.label, m.tip))]}
+        columns={[C.posRank, C.player, { ...C.grade, cell: (p) => <Score value={p.grade} /> }, C.archetype, ...usable.slice(0, 7).map((m) => metricColumn(m.id, m.label, m.tip))]}
       />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card title="Any two measures" note="Percentiles against drafted players. The best players sit at the top right.">

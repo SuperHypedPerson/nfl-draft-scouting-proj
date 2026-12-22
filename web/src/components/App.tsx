@@ -108,7 +108,7 @@ function Shell() {
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-4 sm:px-8">
             <div className="w-full sm:w-72">{store && <PlayerSearch onPick={(p) => (window.location.hash = link("player", p.id))} />}</div>
             {store && (
-              <p className="text-xs text-muted">
+              <p className="pb-2 text-xs text-muted sm:pb-0">
                 College games through {day(store.meta.data_date)}. NFL games through {day(store.meta.nfl_through)}.
               </p>
             )}

@@ -39,13 +39,14 @@ export function Scatter({ dots, xLabel, yLabel, x, y, flipY, diagonal, named = 6
   };
   const ticks = ([a, b]: [number, number]) => [0, 1, 2, 3, 4].map((i) => Math.round(a + ((b - a) * i) / 4));
 
-  // Name the first few dots, skipping any whose label would land on another one.
+  // Name the first few dots, skipping any whose label would land on another label or dot.
   const placed: { x: number; y: number; w: number }[] = [];
   const labels = dots.slice(0, named * 3).flatMap((d) => {
     const w = d.name.length * 6.6;
     const left = px(d.x) + 8 + w > width - m.r;
     const box = { x: left ? px(d.x) - 8 - w : px(d.x) + 8, y: py(d.y), w };
-    if (placed.length >= named || placed.some((o) => Math.abs(o.y - box.y) < 14 && box.x < o.x + o.w + 6 && o.x < box.x + box.w + 6)) return [];
+    const covers = dots.some((o) => o !== d && Math.abs(py(o.y) - box.y) < 10 && px(o.x) > box.x - 5 && px(o.x) < box.x + w + 5);
+    if (covers || placed.length >= (width < 500 ? 4 : named) || placed.some((o) => Math.abs(o.y - box.y) < 14 && box.x < o.x + o.w + 6 && o.x < box.x + box.w + 6)) return [];
     placed.push(box);
     return [{ d, left }];
   });
