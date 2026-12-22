@@ -32,12 +32,23 @@ interface FilmVideo {
   confirmed: number;
 }
 
+type Role = "outside_corner" | "slot" | "deep_safety" | "box_safety";
+
+interface PositionCheck {
+  listed: "CB" | "S";
+  seen: "CB" | "S" | "SLOT" | "HYBRID" | null;
+  agrees: boolean | null;
+  plays: number;
+  roles: Record<Role, number>;
+}
+
 export interface FilmReport {
-  status: "ok" | "nothing_confirmed" | "no_film" | "not_searched";
+  status: "ok" | "nothing_confirmed" | "no_film";
   updated: string;
   traits: Trait[];
   notes: Note[];
   videos: FilmVideo[];
+  position_check?: PositionCheck;
 }
 
 type Load = { state: "loading" | "missing" | "error" } | { state: "ready"; report: FilmReport };
@@ -52,6 +63,20 @@ const READING: Record<Reading, { label: string; help: string }> = {
   },
   too_little_film: { label: "Too little film", help: "Fewer than three plays showed this." },
 };
+
+const ROLE: Record<Role, string> = {
+  outside_corner: "outside corner",
+  slot: "slot",
+  deep_safety: "deep safety",
+  box_safety: "box safety",
+};
+const LISTED = { CB: "cornerback", S: "safety" } as const;
+const SEEN = {
+  CB: "an outside cornerback",
+  S: "a safety",
+  SLOT: "a slot cornerback",
+  HYBRID: "both a cornerback and a safety",
+} as const;
 
 const RATING = { strength: "Good", weakness: "Poor", neutral: "Neutral" } as const;
 const KIND = { every_snap: "every-play reel", game: "game", highlights: "highlight reel" } as const;
@@ -104,17 +129,44 @@ function Panel({ id }: { id: string }) {
   );
 }
 
+function Lineup({ check }: { check: PositionCheck }) {
+  if (check.plays === 0) return null;
+  const roles = (Object.keys(ROLE) as Role[]).filter((r) => check.roles[r] > 0);
+  return (
+    <div className="text-sm">
+      <h3 className="font-semibold">Where he lined up</h3>
+      <p className="tabular-nums">
+        {roles.map((r) => `${ROLE[r]} ${check.roles[r]}`).join(", ")} (of {count(check.plays, "play")})
+      </p>
+      {check.agrees === false && check.seen ? (
+        <p className="mt-2 border-l-4 border-amber-600 pl-3">
+          Listed as a {LISTED[check.listed]}, but on film he plays like {SEEN[check.seen]}. His position may need a check.
+        </p>
+      ) : (
+        <p className="text-slate-600 dark:text-slate-400">
+          {check.seen ? `He plays like ${SEEN[check.seen]} on film.` : "Too few plays to say which position he plays."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Report({ report }: { report: FilmReport }) {
   const [trait, setTrait] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Note | null>(null);
 
+  const lineup = report.position_check && <Lineup check={report.position_check} />;
+
   if (report.status !== "ok") {
     return (
-      <p className="text-sm">
-        {report.status === "nothing_confirmed"
-          ? `The agents watched ${count(report.videos.length, "video")} but no note passed the second check.`
-          : "No usable free film was found for this player."}
-      </p>
+      <div className="space-y-6">
+        <p className="text-sm">
+          {report.status === "nothing_confirmed"
+            ? `The agents watched ${count(report.videos.length, "video")} but no note passed the second check.`
+            : "No usable free film was found for this player."}
+        </p>
+        {lineup}
+      </div>
     );
   }
 
@@ -130,6 +182,8 @@ function Report({ report }: { report: FilmReport }) {
           Only highlight reels were found. They show what he can do, not how often, and leave out bad plays.
         </p>
       )}
+
+      {lineup}
 
       <ul className="divide-y divide-slate-200 dark:divide-slate-700">
         {report.traits.map((t) => (
