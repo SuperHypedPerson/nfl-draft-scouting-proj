@@ -18,6 +18,7 @@ export function Board() {
   const [school, setSchool] = useState(ANY);
   const [confidence, setConfidence] = useState(ANY);
   const [pure, setPure] = useState(false);
+  const [open, setOpen] = useState(false);
   const [extra, setExtra] = useSaved<string[]>("columns", []);
 
   const classes = useMemo(() => [...new Set(players.map((p) => p.draft_year))], [players]);
@@ -35,6 +36,7 @@ export function Board() {
     const at = new Map(order.map((p, i) => [p.id, i + 1]));
     rows = rows.map((p) => ({ ...p, rank: p.grade === null ? null : at.get(p.id)! }));
   }
+  const active = [pos, archetype !== ANY, school !== ANY, confidence !== ANY, pure].filter(Boolean).length;
   const filtered = pos || archetype !== ANY || school !== ANY || confidence !== ANY;
   const clear = () => (setPos(null), setArchetype(ANY), setSchool(ANY), setConfidence(ANY));
 
@@ -47,16 +49,22 @@ export function Board() {
           : "Ranked on grade and how much the position is worth, with less faith in grades that rest on thin data. Kickers and punters are placed by their chance of being drafted."
       }
       aside={
-        <div role="group" aria-label="Draft class" className="flex rounded-lg border border-line bg-card p-1">
-          {classes.map((y) => (
-            <button key={y} type="button" aria-pressed={String(y) === year} onClick={() => (setYear(String(y)), clear())} className="h-9 rounded px-3 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-bg">
-              {y}
-            </button>
-          ))}
+        <div className="flex w-full justify-between gap-3 md:w-auto">
+          <div role="group" aria-label="Draft class" className="flex rounded-lg border border-line bg-card p-1">
+            {classes.map((y) => (
+              <button key={y} type="button" aria-pressed={String(y) === year} onClick={() => (setYear(String(y)), clear())} className="h-9 rounded px-3 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-bg">
+                {y}
+              </button>
+            ))}
+          </div>
+          {/* On phones the filters fold away so the players come first. */}
+          <button type="button" aria-expanded={open} aria-controls="board-filters" onClick={() => setOpen(!open)} className={`${button} md:hidden`}>
+            Filters{active > 0 && ` (${active})`} <span aria-hidden>{open ? "−" : "+"}</span>
+          </button>
         </div>
       }
     >
-      <div className="mb-4 space-y-3">
+      <div id="board-filters" className={`${open ? "" : "hidden"} mb-4 space-y-3 md:block`}>
         <PosPicker all value={pos} onChange={(p) => (setPos(p), setArchetype(ANY))} />
         <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
           <Select

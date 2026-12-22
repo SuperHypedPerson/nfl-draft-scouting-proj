@@ -145,7 +145,7 @@ export function PlayerLink({ p }: { p: Pick<BoardPlayer, "id" | "name"> }) {
 export function Page({ title, intro, children, aside }: { title: string; intro?: ReactNode; children: ReactNode; aside?: ReactNode }) {
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-4 flex sm:mb-6 flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="text-3xl leading-tight font-bold">{title}</h1>
           {intro && <p className="mt-1 text-muted">{intro}</p>}
