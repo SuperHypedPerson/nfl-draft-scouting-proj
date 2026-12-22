@@ -8,7 +8,6 @@ import { link } from "@/lib/route";
 import type { BoardPlayer, Pick, Team } from "@/lib/types";
 import { button, Card, Page, PlayerLink, PosBadge, Score, Select } from "../ui";
 
-const ROUNDS = 3;
 interface Made { pick: Pick; player: BoardPlayer }
 
 export function MockDraft() {
@@ -16,8 +15,9 @@ export function MockDraft() {
   const [mine, setMine] = useState("");
   const [made, setMade] = useState<Made[]>([]);
   const [running, setRunning] = useState(false);
+  const [rounds, setRounds] = useState(3);
 
-  const order = useMemo(() => teams.flatMap((t) => t.picks).filter((p) => p.round <= ROUNDS).sort((a, b) => a.overall - b.overall), [teams]);
+  const order = useMemo(() => teams.flatMap((t) => t.picks).filter((p) => p.round <= rounds).sort((a, b) => a.overall - b.overall), [teams, rounds]);
   const team = useMemo(() => new Map(teams.map((t) => [t.abbr, t])), [teams]);
   const pool = useMemo(() => {
     const gone = new Set(made.map((m) => m.player.id));
@@ -50,9 +50,10 @@ export function MockDraft() {
   const list = mine ? made.filter((m) => m.pick.owner === mine) : [];
 
   return (
-    <Page title="Mock draft" intro={`Three rounds of the ${meta.draft_year} draft. Teams weigh need, archetype, grade and who is due to go, with some luck, so every run differs.`}>
+    <Page title="Mock draft" intro={`The ${meta.draft_year} draft, with traded picks and projected compensatory picks. Teams weigh need, archetype, grade and who is due to go, with some luck, so every run differs.`}>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Select label="Pick for" value={mine} onChange={(v) => (setMine(v), setMade([]), setRunning(false))} options={[["", "Nobody, just watch"], ...[...teams].sort((a, b) => a.name.localeCompare(b.name)).map((t): [string, string] => [t.abbr, t.name])]} />
+        <Select label="Rounds" value={String(rounds)} onChange={(v) => (setRounds(Number(v)), setMade([]), setRunning(false))} options={[1, 2, 3, 4, 5, 6, 7].map((n): [string, string] => [String(n), String(n)])} />
         <button type="button" className={`${button} bg-ink text-bg hover:bg-ink`} disabled={!next || myTurn} onClick={() => setRunning(!running)}>
           {running ? "Pause" : made.length ? "Carry on" : "Start the draft"}
         </button>
@@ -76,7 +77,7 @@ export function MockDraft() {
       )}
       {!next && list.length > 0 && <p className="mb-4 font-semibold" role="status">Your class: {list.map((m) => `${m.player.name} (${m.player.pos}, pick ${m.pick.overall})`).join(", ")}.</p>}
 
-      {Array.from({ length: ROUNDS }, (_, r) => r + 1).map((round) => {
+      {Array.from({ length: rounds }, (_, r) => r + 1).map((round) => {
         const picks = order.filter((p) => p.round === round);
         if (round > 1 && !made.some((m) => m.pick.round === round)) return null;
         return (
@@ -88,7 +89,11 @@ export function MockDraft() {
                 return (
                   <li key={pk.overall} className={`flex min-h-14 items-center gap-3 rounded-lg border border-l-4 border-line bg-card px-3 py-2 text-sm ${pk.owner === mine ? "outline-2 outline-ink" : ""}`} style={{ borderLeftColor: TEAM_COLOR[pk.owner] }}>
                     <b className="w-7 text-right font-semibold">{pk.overall}</b>
-                    <a href={link("team", pk.owner)} className="w-9 text-muted hover:underline">{pk.owner}</a>
+                    <span className="w-14 leading-tight">
+                      <a href={link("team", pk.owner)} className="text-muted hover:underline">{pk.owner}</a>
+                      {pk.original !== pk.owner && <span className="block text-xs text-muted">via {pk.original}</span>}
+                      {pk.comp && <span className="block text-xs text-muted">{pk.comp === "special" ? "special" : "comp."}</span>}
+                    </span>
                     {m ? <><span className="min-w-0 flex-1 leading-tight"><PlayerLink p={m.player} /><span className="block truncate text-xs text-muted">{m.player.school}</span></span><PosBadge pos={m.player.pos} /></> : <span className="text-muted">{pk === next ? "On the clock" : ""}</span>}
                   </li>
                 );

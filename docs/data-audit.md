@@ -10,7 +10,8 @@ Checked on 22 December 2026 against the files themselves.
 | [nflverse](https://github.com/nflverse/nflverse-data) releases | Combine, draft, snaps, player stats, contracts, schedules | CC BY 4.0 |
 | `data/mock_picks.csv` | Expected draft position | Ten public mock drafts, entered with links |
 | `data/status.csv` | Who declared or is returning | Entered with a link |
-| `data/pick_trades.csv` | Traded 2027 picks | Entered with links |
+| `data/pick_trades.csv`, `data/pick_swaps.csv` | Traded picks for 2027, 2028 and 2029 | Entered with links |
+| `data/comp_picks.csv` | Projected compensatory picks for 2027 | Entered with links. The projection is Over The Cap's, as shown by Tankathon |
 
 The spec named CollegeFootballData. Its free tier needs a personal key and caps monthly calls, and SportsDataverse covers the
 same ground with no key, so the app uses that instead. PFF and Sports Reference are not used.
@@ -32,7 +33,17 @@ same ground with no key, so the app uses that instead. PFF and Sports Reference 
 | Starting lineups before 2025 | Only the last two seasons of starts are counted |
 | Exact spot on the line, or corner against safety, on many rosters | Uses mock drafts, older rosters, recruiting, then size. The profile says which |
 | Which blocker did what | Linemen get whole-line results at half credit. These are the weakest grades in the app |
-| Traded picks in rounds 5 to 7 | Reports conflict in places. Only trades with a clear chain are listed |
-| Compensatory picks | Awarded in March, so later picks will shift by a few places |
+| Compensatory picks | The NFL awards them around March. Until then the app shows 31 projected picks, plus Seattle's special pick |
+| Traded picks in rounds 6 and 7 | Trackers disagree on a few. See below |
+
+## Pick calls worth checking again
+
+- **Seattle:** Tankathon shows six extra picks. The league allows four, plus one special pick for losing Nolan Teasley to the
+  Vikings, so one third-round pick is left out. The last of the 32 regular compensatory picks is therefore not shown.
+- **Who a pick is for:** matched to NFL.com's list by value, and left blank where that is not clear.
+- **Baltimore, Jets and Dallas sevenths:** the Eagles sent one to Carolina and one to Baltimore. Which one went to Baltimore is not confirmed.
+- **Minnesota or Jets seventh:** one is with Atlanta by way of Kansas City. The app uses Minnesota's.
+- **Atlanta's seventh to Seattle:** conditional, and other trackers show Atlanta keeping it, so the app does too.
+- **Jacksonville's compensatory sixth:** goes to New Orleans under the Davon Godchaux trade. Which of its two is not public.
 
 `Direct`, `proxy`, `combine` or `film` is marked for every metric in `config/positions.yaml`.

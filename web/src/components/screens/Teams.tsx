@@ -5,8 +5,13 @@ import { useSaved, useStore } from "@/lib/data";
 import { fill, mark, pct, POS_NAME, POSITIONS, TEAM_COLOR, TIP } from "@/lib/format";
 import { pickTargets, teamNeeds, type Needs } from "@/lib/model";
 import { link } from "@/lib/route";
-import type { Pick, Pos, Target, Team } from "@/lib/types";
+import type { FuturePick, Pick, Pos, Target, Team } from "@/lib/types";
 import { Bar, button, Card, Page, PlayerLink, PosBadge, Score, Tip } from "../ui";
+
+function useTeamName() {
+  const { teams } = useStore();
+  return (abbr: string) => teams.find((t) => t.abbr === abbr)?.name ?? abbr;
+}
 
 const byNeed = (needs: Needs) => [...POSITIONS].sort((a, b) => needs[b] - needs[a]);
 const INPUTS: Record<string, string> = {
@@ -134,10 +139,42 @@ function Sheet({ team }: { team: Team }) {
         <div className="grid min-w-0 gap-4">
           {team.picks.map((pk, i) => <PickCard key={pk.overall} pick={pk} targets={targets[i]} first={i < 3} />)}
           {!team.picks.length && <Card><p>This team has traded away every pick we know about.</p></Card>}
-          <p className="text-xs text-muted">Order follows today's records. Compensatory picks are added in March, and trades in rounds 5 to 7 are less certain.</p>
+          <LaterDrafts team={team} />
+          <p className="text-xs text-muted">Order follows today's records. Compensatory picks are projections until the NFL awards them in March, and trades in rounds 6 and 7 are less certain.</p>
         </div>
       </div>
     </>
+  );
+}
+
+function LaterDrafts({ team }: { team: Team }) {
+  const name = useTeamName();
+  const line = (p: FuturePick, text: string) => (
+    <li key={`${p.round}${p.original}${p.comp}`} className="border-t border-line py-1.5">
+      Round {p.round} {text}
+      {p.source && <> (<a className="underline" href={p.source}>source</a>)</>}
+      {p.note && <span className="block text-muted">{p.note}</span>}
+    </li>
+  );
+  return (
+    <Card title="Later drafts" note="The order is not set yet, so these have no pick numbers.">
+      <div className="grid gap-5 text-sm sm:grid-cols-2">
+        {team.future.map(({ year, owned, sent }) => {
+          const own = owned.filter((p) => p.original === team.abbr && !p.comp).map((p) => p.round);
+          const extra = owned.filter((p) => p.original !== team.abbr || p.comp);
+          return (
+            <section key={year}>
+              <h3 className="font-semibold">{year}: {owned.length} picks</h3>
+              <p className="mb-2 text-muted">{own.length === 7 ? "All seven of their own." : `Their own in rounds ${own.join(", ")}.`}</p>
+              <ul>
+                {extra.map((p) => line(p, p.comp === "special" ? `special pick, for losing ${p.player}` : p.comp ? "compensatory pick" : `from ${name(p.original)}`))}
+                {sent.map((p) => line(p, `traded to ${name(p.owner)}`))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -150,12 +187,19 @@ const LABEL_TIP: Record<string, string> = {
 
 function PickCard({ pick, targets, first }: { pick: Pick; targets: Target[]; first: boolean }) {
   const { byId } = useStore();
+  const name = useTeamName();
+  const why = [
+    pick.comp === "special" && `Special compensatory pick, for losing ${pick.player} to another team.`,
+    pick.comp && pick.comp !== "special" && `${pick.comp === "projected" ? "Projected compensatory" : "Compensatory"} pick${pick.player && `, likely for losing ${pick.player}`}.`,
+    pick.original !== pick.owner && `From ${name(pick.original)}.`,
+    pick.note && `${pick.note}.`,
+  ].filter(Boolean).join(" ");
   const [all, setAll] = useState(false);
   const shown = all ? targets : targets.slice(0, first ? 5 : 3);
   return (
     <section className="rounded-lg border border-line bg-card p-4 sm:p-5">
       <h2 className="text-lg font-semibold">Round {pick.round}, pick {pick.overall}</h2>
-      {pick.note && <p className="text-sm text-muted">{pick.note}{pick.source && <> (<a className="underline" href={pick.source}>source</a>)</>}</p>}
+      {why && <p className="text-sm text-muted">{why}{pick.source && <> (<a className="underline" href={pick.source}>source</a>)</>}</p>}
       <table className="mt-3 w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted">

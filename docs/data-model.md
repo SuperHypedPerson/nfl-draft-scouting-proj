@@ -12,7 +12,7 @@ host as plain files. If several people ever need to save grades in one place, th
 | `meta.json` | Dates, config versions, position weights, archetypes, model report, mock draft sources |
 | `board.json` | `{players: [...]}`, one short row per prospect, sorted by draft year and then rank |
 | `players/<id>.json` | Everything on the profile page |
-| `teams.json` | Record, needs with their inputs, archetype demand, picks owned, targets for each pick |
+| `teams.json` | Record, needs with their inputs, archetype demand, picks owned (`comp` marks compensatory ones), targets for each pick, and `future` for the next two drafts |
 | `matrix.json` | Target Score for all 32 teams against the top 50 |
 | `reference.json` | Percentiles of drafted players since 2019, the bar the weight lab grades against |
 | `film/<id>.json` | Notes from the film agents. The pipeline never writes or deletes these |

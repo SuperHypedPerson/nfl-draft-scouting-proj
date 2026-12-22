@@ -54,19 +54,45 @@ def standings(season):
             "through": str(g.filter(pl.col("result").is_not_null())["gameday"].max())}
 
 
-def ledger(order):
-    """Every pick in seven rounds. Compensatory picks are awarded in March, so they are not here yet."""
-    trades = {(int(r["round"]), r["original"]): r for r in read_csv("pick_trades.csv")}
+def ledger(order, year):
+    """Every pick in one draft, in order, with who owns it now.
+
+    order is the 32 teams from first pick to last. Later drafts have no order yet, so any order will do and their pick
+    numbers mean nothing. Compensatory picks follow the regular ones in their round.
+    """
+    rows = lambda name: [r for r in read_csv(name) if int(r["year"]) == year]
+    trades = {(int(r["round"]), r["original"]): r for r in rows("pick_trades.csv")}
+    comp = defaultdict(list)
+    for r in sorted(rows("comp_picks.csv"), key=lambda r: int(r["order"])):
+        comp[int(r["round"])].append(r)
     picks = []
     for rnd in range(1, 8):
-        for i, t in enumerate(order):
+        for t in order:
             tr = trades.get((rnd, t))
-            picks.append({"round": rnd, "overall": (rnd - 1) * 32 + i + 1, "original": t, "owner": tr["owner"] if tr else t,
+            picks.append({"round": rnd, "original": t, "owner": tr["owner"] if tr else t, "comp": "", "player": "",
                           "note": tr["condition"] if tr else "", "source": tr["source"] if tr else ""})
-    # The Jets own the earlier of Dallas's and Green Bay's first-round picks; Dallas keeps the later one.
-    pair = sorted((p for p in picks if p["round"] == 1 and p["original"] in ("DAL", "GB")), key=lambda p: p["overall"])
-    pair[0]["owner"], pair[1]["owner"] = "NYJ", "DAL"
+        for r in comp[rnd]:
+            picks.append({"round": rnd, "original": r["original"], "owner": r["owner"], "comp": r["kind"], "player": r["player"],
+                          "note": r["condition"], "source": r["source"]})
+    for i, p in enumerate(picks, 1):
+        p["overall"] = i
+    # Some trades hand over the earlier or the later of two teams' picks, so the owner depends on today's order.
+    for r in rows("pick_swaps.csv"):
+        pair = [p for p in picks if p["round"] == int(r["round"]) and not p["comp"] and p["original"] in r["teams"].split()]
+        for p, owner in zip(pair, (r["earlier"], r["later"]), strict=True):
+            p.update(owner=owner, note=r["condition"], source=r["source"])
     return picks
+
+
+def future(years):
+    """For each team, the picks it holds in later drafts and the ones it has sent away. No pick numbers: there is no order yet."""
+    out = {t: [] for t in TEAMS}
+    for year in years:
+        picks = [{k: v for k, v in p.items() if k != "overall"} for p in ledger(TEAMS, year)]
+        for t in TEAMS:
+            out[t].append({"year": year, "owned": [p for p in picks if p["owner"] == t],
+                           "sent": [p for p in picks if p["original"] == t and p["owner"] != t]})
+    return out
 
 
 def _pct(values):
