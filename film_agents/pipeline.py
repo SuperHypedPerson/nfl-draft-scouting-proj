@@ -6,6 +6,7 @@ from .finder import Video
 from .gemini import BadAnswer, Gemini
 from .http import ApiError
 from .players import Identity, Player, identity
+from .traits import is_back
 from .verify import CONFIRMED, REJECTED, verify
 
 
@@ -13,7 +14,7 @@ def study(ai: Gemini, video: Video, who: Identity, start: float = 0) -> tuple[di
     """Watch one video. Returns a summary of the run and the notes that survived checking."""
     first, last = scan_window(video.seconds, start)
     footage, plays = scan(ai, video.id, who, first, last)
-    notes = analyse(ai, video.id, who, plays) if plays else []
+    notes, plays = analyse(ai, video.id, who, plays) if plays else ([], [])
     statuses = verify(ai, video.id, who, notes) if notes else []
     # Titles and channel names are left out: YouTube limits how long they may be stored,
     # and this file goes into git. The embedded player shows them.
@@ -23,6 +24,8 @@ def study(ai: Gemini, video: Video, who: Identity, start: float = 0) -> tuple[di
         "proposed": len(notes), "confirmed": statuses.count(CONFIRMED),
         "rejected": statuses.count(REJECTED),
     }
+    if is_back(who.pos):
+        summary["alignments"] = [[p.spot, p.across] for p in plays]
     kept = [
         {
             "video": video.id, "start": int(n.play.start), "end": int(n.play.end),
@@ -55,12 +58,12 @@ def run_player(ai: Gemini, player: Player, videos: list[Video], start: float = 0
             log(f"  {video.id}: failed, {err}")
             continue
         report.add_video(result, summary, notes)
-        report.save(report.finish(result, player.pos))
+        report.save(report.finish(result, player.pos, player.pos_alt))
         log(
             f"  {video.id}: {summary['plays']} plays, {summary['proposed']} notes proposed, "
             f"{summary['confirmed']} confirmed, {summary['rejected']} rejected"
         )
     # A failure is not the same as finding nothing, so it must not be saved as "no film".
     if not failed:
-        report.save(report.finish(result, player.pos))
+        report.save(report.finish(result, player.pos, player.pos_alt))
     return result

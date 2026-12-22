@@ -23,6 +23,7 @@ class Player:
     pos: str
     school: str
     seasons: dict[int, Identity]
+    pos_alt: str | None = None  # second position, when the app knows of one
 
 
 def number(value) -> str | None:
@@ -46,7 +47,7 @@ def parse(record: dict) -> Player:
         school = row.get("school") or record["school"]
         if jersey is not None:
             seasons[season] = Identity(school, jersey, record["pos"])
-    return Player(str(record["id"]), record["name"], record["pos"], record["school"], seasons)
+    return Player(str(record["id"]), record["name"], record["pos"], record["school"], seasons, record.get("pos_alt"))
 
 
 def load(player_id: str) -> Player:

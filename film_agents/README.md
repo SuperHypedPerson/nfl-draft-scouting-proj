@@ -45,6 +45,23 @@ Python 3.12, no other packages. Tests: `python -m pytest film_agents`.
 `decoy` measures invention directly: it looks for a number that is not in the video, so any note it
 returns is made up. Two models can still share a mistake, so every note links to its play.
 
+## Cornerback or safety
+
+For every defensive back, the spotter and the analyst each record where he lined up on each play
+(outside corner, slot, deep safety, box safety) and who was across from him. Neither is told his
+listed position, and a play counts only when both agree.
+
+- He is judged by his job on that play: press technique as a corner, range as a deep safety.
+- After eight useful plays, `position_check` in the film file says whether he plays like a `CB`, `S`,
+  `SLOT` or `HYBRID`. A clear mismatch is flagged for a person. It never changes his position.
+
+The rules are in `secondary.py`. Applied to the measured player positions from the one full game the NFL
+publishes (Chiefs at Patriots, 2017), they matched the listed position on 89% of the snaps they could
+call, against 62% for depth alone. Of 14 players with enough snaps, 11 came out right, 3 as hybrids and none as
+the wrong position. The rules were written with that game in view, it is an NFL game, and it had exact
+positions instead of video, so expect less from AI watching college broadcasts. Broadcast angles also
+hide deep safeties, which makes a safety look more like a corner than he is.
+
 ## Limits
 
 - Free allowances: 100 YouTube searches a day and 8 hours of YouTube video a day in Gemini. Google does

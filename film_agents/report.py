@@ -4,8 +4,8 @@ import json
 import re
 from datetime import datetime, timezone
 
-from . import config
-from .traits import POSITIONS
+from . import config, secondary
+from .traits import POSITIONS, analyst_traits, is_back
 
 VERSION = 1
 MIN_PLAYS = 3
@@ -31,8 +31,15 @@ def add_video(report: dict, video: dict, notes: list[dict]) -> None:
     report["notes"] = [n for n in report["notes"] if n["video"] != video["id"]] + notes
 
 
-def finish(report: dict, pos: str, searched: bool = True) -> dict:
-    report["traits"] = [_trait(t, report) for t in POSITIONS[pos].traits]
+def finish(report: dict, pos: str, pos_alt: str | None = None) -> dict:
+    # A back who played another job on film also shows the traits noted there.
+    noted = {n["trait"] for n in report["notes"]}
+    main = POSITIONS[pos].traits
+    extra = [t for t in analyst_traits(pos) if t not in main and t.id in noted]
+    report["traits"] = [_trait(t, report) for t in (*main, *extra)]
+    if is_back(pos):
+        plays = [tuple(p) for v in report["videos"] for p in v.get("alignments", [])]
+        report["position_check"] = secondary.check(plays, pos, pos_alt)
     report["pos"] = pos
     report["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     report["models"] = {
@@ -43,7 +50,7 @@ def finish(report: dict, pos: str, searched: bool = True) -> dict:
     elif report["videos"]:
         report["status"] = "nothing_confirmed"
     else:
-        report["status"] = "no_film" if searched else "not_searched"
+        report["status"] = "no_film"
     return report
 
 

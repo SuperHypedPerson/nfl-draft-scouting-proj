@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from film_agents import config, finder, pipeline, players, report, verify
+from film_agents import config, finder, pipeline, players, report, secondary, verify
 from film_agents.analyst import (
     Note, Play, analyse, batches, hide_number, parse_clock, scan, scan_window,
 )
@@ -275,7 +275,7 @@ def test_analyst_output_is_filtered():
         note_row(), note_row(clip=9), note_row(trait="kicking"), note_row(text="Looks injured after the play."),
         note_row(rating="elite"), note_row(clip=2, text="#7 wins inside."), note_row(clip=2), note_row(clip=2),
     ]}))
-    notes = analyse(ai, "v", WHO, [Play(0, 8), Play(20, 28)])
+    notes, _ = analyse(ai, "v", WHO, [Play(0, 8), Play(20, 28)])
     assert [n.play.start for n in notes] == [0, 20, 20]
     assert notes[1].text == "the player wins inside."
 
@@ -293,6 +293,99 @@ def test_every_position_has_an_analyst():
     for position in POSITIONS.values():
         ids = [t.id for t in position.traits]
         assert len(ids) == len(set(ids)) >= 5
+
+
+# --- cornerback or safety ----------------------------------------------------
+
+BACK = Identity("Texas A&M", "7", "CB")
+OUT = ("outside_corner", "wide_receiver")
+DEEP = ("deep_safety", "nobody")
+NICKEL = ("slot", "wide_receiver")
+OVER_TE = ("slot", "tight_end_or_back")
+
+
+@pytest.mark.parametrize("plays,seen", [
+    ([OUT] * 7, None),
+    ([OUT] * 8, "CB"),
+    ([DEEP] * 5 + [OVER_TE] * 5, "S"),
+    ([NICKEL] * 9 + [OUT] * 2, "SLOT"),
+    ([OUT] * 5 + [DEEP] * 5, "HYBRID"),
+    ([("slot", "unclear")] * 20, None),
+    ([("outside_corner", "tight_end_or_back")] * 20, None),
+])
+def test_position_seen_on_film(plays, seen):
+    assert secondary.judge(plays) == seen
+
+
+@pytest.mark.parametrize("plays,listed,other,agrees", [
+    ([OUT] * 8, "CB", None, True),
+    ([OUT] * 8, "S", None, False),
+    ([OUT] * 8, "S", "CB", True),
+    ([NICKEL] * 8, "CB", None, True),
+    ([OUT, DEEP] * 4, "CB", None, None),
+    ([OUT, DEEP] * 4, "CB", "S", True),
+    ([OUT] * 2, "S", None, None),
+])
+def test_position_check_flags_only_clear_mismatches(plays, listed, other, agrees):
+    assert secondary.check(plays, listed, other)["agrees"] is agrees
+
+
+def test_models_must_agree_on_the_job():
+    assert secondary.agreed(OUT, OUT) == OUT
+    assert secondary.agreed(OUT, DEEP) == ("unclear", "unclear")
+    assert secondary.agreed(NICKEL, OVER_TE) == ("slot", "unclear")
+    assert secondary.agreed(("wat", "x"), ("wat", "x")) == ("unclear", "unclear")
+
+
+def aligned(clip, pair):
+    return {"clip": clip, "spot": pair[0], "across": pair[1]}
+
+
+def test_back_is_judged_by_his_job_on_each_play():
+    plays = [Play(0, 8, *OUT), Play(20, 28, *DEEP), Play(40, 48, *OUT)]
+    ai, send = gemini(reply({
+        "alignments": [aligned(1, OUT), aligned(2, DEEP), aligned(3, DEEP)],
+        "notes": [
+            note_row(clip=1, trait="press"), note_row(clip=1, trait="range"),
+            note_row(clip=2, trait="range"), note_row(clip=2, trait="press"),
+            note_row(clip=3, trait="press"), note_row(clip=3, trait="missed_tackle"),
+        ],
+    }))
+    notes, studied = analyse(ai, "v", BACK, plays)
+    assert [(n.play.start, n.trait) for n in notes] == [(0, "press"), (20, "range"), (40, "missed_tackle")]
+    assert [p.spot for p in studied] == ["outside_corner", "deep_safety", "unclear"]
+
+
+def test_listed_position_is_not_revealed_and_does_not_change_the_question():
+    prompts = []
+    for pos in ("CB", "S"):
+        ai, send = gemini(
+            reply({"footage": "real_game", "plays": []}), reply({"alignments": [], "notes": []})
+        )
+        who = Identity("Texas A&M", "7", pos)
+        scan(ai, "v", who, 0, 600)
+        analyse(ai, "v", who, [Play(0, 8)])
+        prompts.append([prompt_of(b) for b in send.bodies])
+    assert prompts[0] == prompts[1]
+    assert "The defensive back wearing" in prompts[0][0].replace("the defensive", "The defensive")
+
+
+def test_position_check_is_saved_for_backs_only():
+    data = report.load("9")
+    plays = [list(DEEP)] * 9
+    note = {"video": "v", "start": 1, "trait": "range", "rating": "strength"}
+    report.add_video(data, {"id": "v", "kind": "game", "alignments": plays}, [note])
+    report.finish(data, "CB")
+    assert (data["position_check"]["seen"], data["position_check"]["agrees"]) == ("S", False)
+    assert data["pos"] == "CB"  # the film never changes the listed position
+    assert "range" in [t["id"] for t in data["traits"]]
+    assert "position_check" not in report.finish(report.load("8"), "WR")
+
+
+def test_every_trait_can_be_judged_somewhere():
+    for pos in ("CB", "S"):
+        assert all(t.spots for t in POSITIONS[pos].traits)
+        assert any(t.spots == secondary.SPOTS for t in POSITIONS[pos].traits)
 
 
 # --- checking ----------------------------------------------------------------

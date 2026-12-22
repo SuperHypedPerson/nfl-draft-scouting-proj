@@ -1,12 +1,12 @@
 """Agents 2 and 3: find the player's plays in a video, then analyse them by position."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from . import config
+from . import config, secondary
 from .gemini import Clip, Gemini
 from .players import Identity, number
-from .traits import POSITIONS
+from .traits import POSITIONS, analyst_traits, fits, is_back
 
 # Notes stay about football. Health and character are out of scope for the app.
 _OFF_LIMITS = re.compile(
@@ -20,6 +20,9 @@ _OFF_LIMITS = re.compile(
 class Play:
     start: float
     end: float
+    # Defensive backs only: where he lined up and who was across from him.
+    spot: str = secondary.UNCLEAR
+    across: str = secondary.UNCLEAR
 
 
 @dataclass
@@ -42,15 +45,24 @@ def _list(item: dict) -> dict:
 TEXT = {"type": "string"}
 FOOTAGE = ["real_game", "video_game", "talking_or_graphics"]
 
-SCAN_SCHEMA = _object({
-    "footage": {"type": "string", "enum": FOOTAGE},
-    "plays": _list(_object({
-        "start": {**TEXT, "description": "MM:SS, just before the snap"},
-        "end": {**TEXT, "description": "MM:SS, when the play is over"},
-        "number_read": {**TEXT, "description": "digits you can read on his jersey, or empty"},
-        "sure": {"type": "boolean"},
-    })),
-})
+ALIGNMENT = {
+    "spot": {"type": "string", "enum": [*secondary.SPOTS, secondary.UNCLEAR]},
+    "across": {"type": "string", "enum": list(secondary.ACROSS)},
+}
+
+
+def scan_schema(pos: str) -> dict:
+    return _object({
+        "footage": {"type": "string", "enum": FOOTAGE},
+        "plays": _list(_object({
+            "start": {**TEXT, "description": "MM:SS, two seconds before the snap"},
+            "end": {**TEXT, "description": "MM:SS, when the play is over"},
+            "number_read": {**TEXT, "description": "digits you can read on his jersey, or empty"},
+            "sure": {"type": "boolean"},
+            **(ALIGNMENT if is_back(pos) else {}),
+        })),
+    })
+
 
 SCAN_PROMPT = """You are logging American football film.
 
@@ -58,11 +70,14 @@ Find every play where the {role} wearing number {jersey} for {school} is on the 
 followed. This player may not appear at all. An empty list is a good answer, and a wrong play is \
 much worse than a missed one.
 
+Where he usually lines up: {lines_up}
+
 - List a play only if you can read his number on the jersey during that play. In number_read, write \
 the digits you actually read, even if they differ from {jersey}. Leave it empty if unreadable.
 - Both teams can have a number {jersey}. Use the uniform and his position to pick the {school} player.
 - Set sure to false if you had to guess.
 - List a replay of the same play only once.
+- Start each play two seconds before the snap, so the way both teams line up is visible.
 - Give times as MM:SS measured from the start of the full video. This clip runs from {start} to {end}.
 - Set footage to video_game for computer-generated games, and to talking_or_graphics if there is \
 little real play."""
@@ -84,10 +99,12 @@ def scan(ai: Gemini, video_id: str, who: Identity, start: float, end: float) -> 
     """Return the kind of footage and the plays where his number was actually read."""
     prompt = SCAN_PROMPT.format(
         role=POSITIONS[who.pos].role, jersey=who.jersey, school=who.school,
-        start=clock(start), end=clock(end),
+        start=clock(start), end=clock(end), lines_up=POSITIONS[who.pos].lines_up,
     )
+    if is_back(who.pos):
+        prompt += f"\n\n{secondary.GUIDE}"
     window = Clip(video_id, start, end, config.SCAN_FPS)
-    answer = ai.ask(config.SCAN_MODEL, prompt, [window], SCAN_SCHEMA)
+    answer = ai.ask(config.SCAN_MODEL, prompt, [window], scan_schema(who.pos))
     footage = answer.get("footage", "")
     if footage != "real_game":
         return footage, []
@@ -112,7 +129,13 @@ def _play(row: dict, start: float, end: float) -> Play | None:
             return None
         first, last = first + start, last + start
     last = min(max(last, first + config.MIN_CLIP_SECONDS), first + config.MAX_CLIP_SECONDS, end)
-    return Play(first, last) if last - first >= 1 else None
+    if last - first < 1:
+        return None
+    return Play(first, last, *_alignment(row))
+
+
+def _alignment(row: dict) -> tuple[str, str]:
+    return row.get("spot", secondary.UNCLEAR), row.get("across", secondary.UNCLEAR)
 
 
 def scan_window(duration: float, start: float = 0) -> tuple[float, float]:
@@ -149,7 +172,7 @@ def clip(video_id: str, play: Play) -> Clip:
 
 
 ANALYST_PROMPT = """You are a football scout who studies the {role} position. Each clip shows one \
-play. Study only number {jersey} for {school}.
+play. Study only number {jersey} for {school}. Where he usually lines up: {lines_up}
 
 {focus}
 
@@ -167,26 +190,41 @@ bottom of the screen". Do not mention his number here.
 - text: one plain sentence on the visible action. Do not mention his number.
 - Do not estimate speeds or distances in numbers. Do not mention injuries, character, looks, his \
 name or his reputation.
+- rating: strength when he did it well and weakness when he did it badly, whatever the trait is \
+called. A sure tackle is a strength under missed_tackle.
 - Judge weaknesses as readily as strengths."""
 
 
-def analyse(ai: Gemini, video_id: str, who: Identity, plays: list[Play]) -> list[Note]:
-    position = POSITIONS[who.pos]
+def analyse(ai: Gemini, video_id: str, who: Identity, plays: list[Play]) -> tuple[list[Note], list[Play]]:
+    """Return the notes, and the plays with the alignment that both models agree on."""
+    position, back = POSITIONS[who.pos], is_back(who.pos)
+    traits = analyst_traits(who.pos)
     prompt = ANALYST_PROMPT.format(
         role=position.role, jersey=who.jersey, school=who.school, focus=position.focus,
-        traits="\n".join(f"- {t.id}: {t.look_for}" for t in position.traits),
+        lines_up=position.lines_up, traits="\n".join(f"- {t.id}: {_look_for(t, back)}" for t in traits),
     )
-    known = [t.id for t in position.traits]
-    schema = _object({"notes": _list(_object({
+    known = [t.id for t in traits]
+    schema = {"notes": _list(_object({
         "clip": {"type": "integer"},
         "trait": {"type": "string", "enum": known},
         "rating": {"type": "string", "enum": ["strength", "weakness", "neutral"]},
         "where": TEXT,
         "text": TEXT,
-    }))})
-    notes = []
+    }))}
+    if back:
+        prompt += (
+            f"\n\nBefore any notes, fill in alignments: one row for every clip.\n{secondary.GUIDE}"
+        )
+        # Listed first, so the job is settled before the notes are written.
+        schema = {"alignments": _list(_object({"clip": {"type": "integer"}, **ALIGNMENT})), **schema}
+    notes, studied = [], []
     for group in batches(plays, video_id):
-        answer = ai.ask(config.ANALYST_MODEL, prompt, [clip(video_id, p) for p in group], schema)
+        clips = [clip(video_id, p) for p in group]
+        answer = ai.ask(config.ANALYST_MODEL, prompt, clips, _object(schema))
+        if back:
+            rows = {r.get("clip"): r for r in answer.get("alignments", [])}
+            group = [_settle(play, rows.get(n, {})) for n, play in enumerate(group, 1)]
+        studied += group
         per_clip: dict[int, int] = {}
         for row in answer.get("notes", []):
             index, text = row.get("clip"), hide_number(row.get("text", ""), who.jersey)
@@ -197,10 +235,23 @@ def analyse(ai: Gemini, video_id: str, who: Identity, plays: list[Play]) -> list
                 continue
             if row.get("rating") not in ("strength", "weakness", "neutral"):
                 continue
+            if not fits(row["trait"], who.pos, group[index - 1].spot):
+                continue
             per_clip[index] = per_clip.get(index, 0) + 1
             if per_clip[index] <= 2:
                 notes.append(Note(group[index - 1], row["trait"], row["rating"], where, text))
-    return notes
+    return notes, studied
+
+
+def _look_for(trait, back: bool) -> str:
+    if back and trait.spots != secondary.SPOTS:
+        return f"(only as {' or '.join(trait.spots)}) {trait.look_for}"
+    return trait.look_for
+
+
+def _settle(play: Play, row: dict) -> Play:
+    spot, across = secondary.agreed((play.spot, play.across), _alignment(row))
+    return replace(play, spot=spot, across=across)
 
 
 def hide_number(text: str, jersey: str) -> str:
