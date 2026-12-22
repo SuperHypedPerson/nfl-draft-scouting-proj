@@ -65,7 +65,7 @@ export function Position({ pos }: { pos: Pos }) {
 
   return (
     <>
-      <header className="-mx-4 -mt-6 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(pos) }}>
+      <header className="-mx-4 -mt-2 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(pos) }}>
         <h1 className="text-4xl leading-tight font-bold">{POS_NAME[pos]}s</h1>
         <p className="mt-1">
           {rows.length} players on the {year} board. <a className="underline" href={link("archetypes", pos)}>See the archetypes</a> or <a className="underline" href={link("lab", pos)}>change the weights</a>.

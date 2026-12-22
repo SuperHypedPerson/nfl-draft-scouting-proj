@@ -35,7 +35,7 @@ function Sheet({ p }: { p: Profile }) {
 
   return (
     <article>
-      <header className="-mx-4 -mt-6 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(p.pos) }}>
+      <header className="-mx-4 -mt-2 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(p.pos) }}>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
             <p className="font-medium">{POS_NAME[p.pos]}, {p.school}{p.jersey && ` #${p.jersey}`}</p>
