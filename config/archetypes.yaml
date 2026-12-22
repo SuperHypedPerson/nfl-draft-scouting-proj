@@ -1,6 +1,6 @@
 # Traits: [metric, target percentile, weight, stand-in]. A stand-in is used only while the real metric is
 # missing, and the app then marks the fit as an estimate. Traits with neither are left out of the fit.
-version: "2026.12-1"
+version: "2026.12-2"
 archetypes:
   QB:
     Field general: {means: "Wins with accuracy, ball security and experience.", like: Drew Brees, traits: [[cpoe, 85, 2], [int_rate, 75, 1], [career_db, 70, 1]]}
@@ -51,3 +51,11 @@ archetypes:
     Center fielder: {means: "Covers the deep middle.", like: Jessie Bates, traits: [[opp_pass_epa, 80, 1], [speed, 80, 1], [ball_pg, 75, 1]]}
     Box enforcer: {means: "Plays near the line like an extra linebacker.", like: Derwin James, traits: [[solo_share, 85, 2], [missed_tackle, 75, 1, tfl_share], [size, 65, 1]]}
     Hybrid matchup safety: {means: "Lines up anywhere and takes on tight ends.", like: Kyle Hamilton, traits: [[alignment_range, 85, 2, blitz], [opp_pass_epa, 65, 1]]}
+  K:
+    Big leg: {means: "Scores from distance and keeps kickoffs from being returned.", like: Brandon Aubrey, traits: [[touchback, 80, 2], [fg_long, 70, 1]]}
+    Automatic: {means: "Rarely misses the kicks he is supposed to make.", like: Cameron Dicker, traits: [[fg_over, 80, 2], [xp_pct, 65, 1]]}
+    Every-kick kicker: {means: "Accurate, with enough leg to handle kickoffs too.", like: Harrison Butker, traits: [[fg_over, 70, 1], [touchback, 70, 1], [fg_long, 60, 1]]}
+  P:
+    Field flipper: {means: "Wins with pure distance.", like: Ryan Stonehouse, traits: [[gross_over, 85, 2], [net_over, 70, 1]]}
+    Coffin-corner punter: {means: "Drops the ball inside the 20 and keeps it out of the end zone.", like: Logan Cooke, traits: [[pin, 80, 2], [punt_tb, 65, 1]]}
+    Return stopper: {means: "Gives returners little to work with.", like: Tress Way, traits: [[return_rate, 75, 1], [returns, 75, 1], [net_over, 60, 1]]}

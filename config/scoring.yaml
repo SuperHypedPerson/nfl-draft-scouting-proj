@@ -1,10 +1,11 @@
-version: "2026.12-1"
+version: "2026.12-2"
 season: 2026
 draft_year: 2027
 availability: {direct: 1.0, proxy: 0.5}
 season_blend: [0.55, 0.30, 0.15]
 # Samples at which a player's own number and the position average count equally.
-steady: {dropbacks: 150, attempts: 150, carries: 60, catches: 25, team_throws: 150, games: 4}
+steady: {dropbacks: 150, attempts: 150, carries: 60, catches: 25, team_throws: 150, games: 4,
+         field_goals: 100, long_field_goals: 60, kickoffs: 30, extra_points: 110, punts: 100, short_punts: 135}
 schedule_weight: 0.35          # how much one SD of schedule strength moves a non-EPA metric
 confidence: {high: 0.80, medium: 0.60}
 range: {base: 6, per_missing: 26, per_year_out: 5}
@@ -26,7 +27,14 @@ composite_drills:              # drills that count double
   LB: [forty, shuttle]
   CB: [forty, vertical, broad_jump]
   S: [forty, vertical, broad_jump]
-extra_labels: {size: Height and weight, big_catch: "Catches of 20+ yards per reception", ypr: Yards per reception, fd_td: First downs and touchdowns per catch, solo_share: Share of team solo tackles, blitz: Sacks and hurries per game}
+# Kickers and punters. Few are drafted, so the board places them by their chance of being picked, not by grade.
+specialists:
+  minimum: {K: 10, P: 25}       # career field goal tries or punts before any grade is shown
+  sigma: 0.50                   # spread of the likely pick; set so that half of those drafted go before pick 190 or so, as in the past
+  no_reach_after: 185           # typical pick of a drafted specialist; from about here on, taking one is not a reach
+  settled: {K: 40, P: 100}      # career kicks needed for medium confidence. High is never given
+  listed: {now: 25, later: 10}  # how many of each to keep on the board for this class and later ones
+extra_labels: {return_rate: Punts returned, returns: Return yards allowed, size: Height and weight, big_catch: "Catches of 20+ yards per reception", ypr: Yards per reception, fd_td: First downs and touchdowns per catch, solo_share: Share of team solo tackles, blitz: Sacks and hurries per game}
 # The board pulls a grade toward 50 when it rests on little data, or when past grades at the position said
 # little about NFL careers (docs/model-report.md). The grade itself is never changed.
 trust: {full_coverage: 0.60, prior_auc: 0.65, prior_n: 60, full_gain: 0.20, floor: 0.30}

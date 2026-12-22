@@ -5,7 +5,7 @@ host as plain files. If several people ever need to save grades in one place, th
 
 **Player id:** the ESPN college athlete id, as a string. It survives transfers, and ESPN keeps it in the NFL.
 
-**Positions:** `QB RB WR TE OT IOL EDGE IDL LB CB S`
+**Positions:** `QB RB WR TE OT IOL EDGE IDL LB CB S K P`
 
 | File | Contents |
 |---|---|
@@ -29,3 +29,8 @@ host as plain files. If several people ever need to save grades in one place, th
 | `edp`, `mocks` | Expected pick and how many mock drafts name him. Never used in `grade` |
 | `gap` | Expected pick minus board rank. Positive means the board likes him more than the mocks do |
 | `seasons` | School and jersey number for each year |
+| `draft_chance`, `nfl_chance` | Kickers and punters only: chance of being drafted, and of playing in an NFL game at all |
+| `slot` | Kickers and punters only: the pick that matches his draft chance, which sets `rank`. Past 257 means probably undrafted |
+
+For kickers and punters the bar behind `grade` and `pcts` is every college specialist who reached the NFL since 2019, drafted or
+not, because fewer than two of each are drafted in a normal year.

@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useSaved, useStore } from "@/lib/data";
-import { fill, mark, pct, POS_NAME, POSITIONS, TEAM_COLOR, TIP } from "@/lib/format";
+import { fill, isSpecialist, mark, pct, POS_NAME, POSITIONS, TEAM_COLOR, TIP } from "@/lib/format";
 import { pickTargets, teamNeeds, type Needs } from "@/lib/model";
 import { link } from "@/lib/route";
 import type { Pick, Pos, Target, Team } from "@/lib/types";
 import { Bar, button, Card, Page, PlayerLink, PosBadge, Score, Tip } from "../ui";
 
-const byNeed = (needs: Needs) => [...POSITIONS].sort((a, b) => needs[b] - needs[a]);
+/** Biggest need first, with kicker and punter at the end: no team builds its draft around them. */
+const byNeed = (needs: Needs) => [...POSITIONS].sort((a, b) => Number(isSpecialist(a)) - Number(isSpecialist(b)) || needs[b] - needs[a]);
 const INPUTS: Record<string, string> = {
   quality: "Weak play",
   contract: "Expiring contracts",
@@ -22,7 +23,7 @@ export function Teams() {
   const [pos, setPos] = useState<Pos | null>(null);
   const rows = [...teams].sort((a, b) => (pos ? b.needs[pos].need - a.needs[pos].need : (a.picks[0]?.overall ?? 999) - (b.picks[0]?.overall ?? 999)));
   return (
-    <Page title="Team needs" intro="Teams in order of their first pick, with their three biggest needs. Pick a position to see who needs it most.">
+    <Page title="Team needs" intro="Teams in order of their first pick, with their three biggest needs on offense and defense. Pick a position to see who needs it most.">
       <div role="group" aria-label="Sort by need" className="mb-4 flex flex-wrap gap-1.5">
         {[null, ...POSITIONS].map((p) => (
           <button key={p ?? "order"} type="button" aria-pressed={pos === p} onClick={() => setPos(p)} className="h-11 min-w-11 rounded-lg border px-3 text-sm font-semibold sm:h-9"
@@ -41,7 +42,7 @@ export function Teams() {
               </span>
               <span className="mt-1 block text-sm text-muted">{t.picks.length ? `First pick ${t.picks[0].overall}. ${t.picks.length} picks in all.` : "No picks."}</span>
               <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                {(pos ? [pos] : byNeed(teamNeeds(t)).slice(0, 3)).map((p) => (
+                {(pos ? [pos] : byNeed(teamNeeds(t)).filter((p) => !isSpecialist(p)).slice(0, 3)).map((p) => (
                   <span key={p} className="inline-flex items-center gap-1.5 text-sm"><PosBadge pos={p} /> <b className="font-semibold">{Math.round(t.needs[p].need)}</b></span>
                 ))}
               </span>
@@ -100,7 +101,7 @@ function Sheet({ team }: { team: Team }) {
                             <li key={s.name} className="border-t border-line py-1.5">
                               <b className="font-semibold">{s.name}</b>
                               <span className="block text-muted">
-                                {[`${pct(s.share)} of snaps`, s.age != null && `age ${Math.floor(s.age)}`, s.through != null ? `signed through ${s.through}` : "no contract found", s.quality != null ? `quality ${Math.round(s.quality)}` : "too few snaps to rate"].filter(Boolean).join(", ")}
+                                {[isSpecialist(open) ? `played in ${pct(s.share)} of games` : `${pct(s.share)} of snaps`, s.age != null && `age ${Math.floor(s.age)}`, s.through != null ? `signed through ${s.through}` : "no contract found", s.quality != null ? `quality ${Math.round(s.quality)}` : "too few snaps to rate"].filter(Boolean).join(", ")}
                               </span>
                             </li>
                           ))}
@@ -108,7 +109,7 @@ function Sheet({ team }: { team: Team }) {
                       )}
                       <p className="mt-2 mb-1 font-semibold"><Tip text={TIP.need}>Why the need is {Math.round(need.need)}</Tip></p>
                       <dl className="grid gap-1">
-                        {Object.entries(INPUTS).map(([k, label]) => (
+                        {Object.entries(INPUTS).filter(([k]) => k !== "depth" || !isSpecialist(open)).map(([k, label]) => (
                           <div key={k} className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-2"><dt className="text-muted">{label}</dt><dd><Bar value={need.inputs[k]} color="var(--g4)" /></dd></div>
                         ))}
                       </dl>
@@ -119,7 +120,7 @@ function Sheet({ team }: { team: Team }) {
             </ul>
             {changed && <button type="button" className={`${button} mt-3`} onClick={() => setMine({})}>Put the needs back</button>}
           </Card>
-          <Card title={`The ${POS_NAME[open].toLowerCase()} they look for`} note={demand.provisional ? "Provisional. This staff is new or has little history here, so it leans on what the league uses." : `From ${demand.seasons} seasons of who this team played.`}>
+          <Card title={`The ${POS_NAME[open].toLowerCase()} they look for`} note={demand.provisional || demand.seasons < 0.5 ? "Provisional. This staff is new or has little history here, so it leans on what the league uses." : `From ${demand.seasons} seasons of who this team played.`}>
             <ul className="space-y-3">
               {Object.entries(demand.shares).sort((a, b) => b[1] - a[1]).map(([name, share]) => (
                 <li key={name} className="text-sm">

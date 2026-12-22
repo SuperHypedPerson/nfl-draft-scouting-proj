@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { boardValue, gradeWith, pickTargets, rawScore, teamNeeds } from "../src/lib/model.ts";
+import { available, boardValue, gradeWith, pickTargets, rawScore, teamNeeds } from "../src/lib/model.ts";
 import type { BoardPlayer, Meta, Pos, Reference, Team } from "../src/lib/types.ts";
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), "utf8"));
@@ -27,7 +27,8 @@ test("the weight lab's default weights give the pipeline's grades and board valu
     const b = bars.get(p.pos)!;
     const grade = gradeWith(rawScore(b.metrics, b.weights, meta.availability, p.pcts)!, b.raws);
     assert.ok(Math.abs(grade - p.grade) < 2.5, `${p.name}: ${grade} against ${p.grade}`);
-    assert.ok(Math.abs(boardValue(meta, p, p.grade) - p.board!) < 0.1, p.name);
+    // Kickers and punters are placed by draft chance instead.
+    if (p.slot == null) assert.ok(Math.abs(boardValue(meta, p, p.grade) - p.board!) < 0.1, p.name);
   }
 });
 
@@ -46,4 +47,10 @@ test("raising a need raises that position's targets", () => {
   const isWR = new Set(now.filter((p) => p.pos === "WR").map((p) => p.id));
   const count = (need: number) => pickTargets(meta, t, { ...teamNeeds(t), WR: need }, now).flat().filter((x) => isWR.has(x.id)).length;
   assert.ok(count(100) > count(0));
+});
+
+test("a kicker's availability comes from his draft chance", () => {
+  const kickers = now.filter((p) => p.draft_chance != null);
+  assert.ok(kickers.length > 10);
+  for (const p of kickers) assert.ok(Math.abs(1 - available(meta, p, 257.5) - p.draft_chance!) < 0.005, p.name);
 });

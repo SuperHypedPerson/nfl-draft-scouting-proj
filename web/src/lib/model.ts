@@ -35,9 +35,10 @@ export function gradeWith(raw: number, bar: number[]) {
   return clip(percentile(raw, bar) + (raw - 50) / 100, 1, 99.9);
 }
 
+/** Not for kickers and punters, whose place on the board comes from their draft chance. */
 export function boardValue(meta: Meta, p: Pick<BoardPlayer, "pos" | "coverage">, grade: number) {
-  const trust = Math.min(meta.trust[p.pos], p.coverage / meta.full_coverage);
-  return meta.board_value.grade * (50 + trust * (grade - 50)) + meta.board_value.position * meta.position_value[p.pos];
+  const trust = Math.min(meta.trust[p.pos]!, p.coverage / meta.full_coverage);
+  return meta.board_value.grade * (50 + trust * (grade - 50)) + meta.board_value.position * meta.position_value[p.pos]!;
 }
 
 function normalCdf(z: number) {
@@ -49,7 +50,8 @@ function normalCdf(z: number) {
 }
 
 export function expectedPick(meta: Meta, p: BoardPlayer) {
-  const { sigma, thin_sigma, min_mocks, unlisted } = meta.targeting;
+  const { sigma, thin_sigma, min_mocks, unlisted, specialist_sigma } = meta.targeting;
+  if (p.slot != null && !p.mocks) return { edp: p.slot, sigma: specialist_sigma };
   return { edp: p.edp ?? Math.max(unlisted, p.rank ?? unlisted), sigma: p.mocks >= min_mocks ? sigma : thin_sigma };
 }
 
@@ -75,6 +77,10 @@ export function targetScore(meta: Meta, team: Team, needs: Needs, p: BoardPlayer
   return { score: w.need * need + w.match * match + w.grade * p.grade! + w.value * value, need, match, value };
 }
 
+/** The pick used to call someone a reach. Most kickers and punters go undrafted, so theirs is capped at the usual pick for a drafted one. */
+const reachPick = (meta: Meta, p: BoardPlayer) =>
+  Math.min(expectedPick(meta, p).edp, p.slot != null ? meta.targeting.no_reach_after : Infinity);
+
 function label(score: number, avail: number, next: number | null, edp: number, pick: number): Target["label"] {
   if (next !== null && next >= 0.75) return "Can wait";
   if (edp >= Math.max(pick * 1.2, pick + 3) && avail >= 0.75) return "Reach";
@@ -91,7 +97,7 @@ export function pickTargets(meta: Meta, team: Team, needs: Needs, players: Board
     const options: Target[] = [];
     for (const { p, s } of scored) {
       const avail = available(meta, p, pick.overall);
-      const tag = label(s.score, avail, next ? available(meta, p, next.overall) : null, expectedPick(meta, p).edp, pick.overall);
+      const tag = label(s.score, avail, next ? available(meta, p, next.overall) : null, reachPick(meta, p), pick.overall);
       if (avail >= 0.1 || tag === "Trade up") options.push({ id: p.id, avail, label: tag, ...s });
     }
     options.sort((a, b) => b.score - a.score);

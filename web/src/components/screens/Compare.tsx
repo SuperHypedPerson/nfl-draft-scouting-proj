@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/data";
-import { mark, metricLabel, POS_NAME, rankText, shownGrade, size, TIP } from "@/lib/format";
+import { mark, metricLabel, peers, rankText, shownGrade, size, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { BoardPlayer } from "@/lib/types";
 import { Radar } from "../Charts";
@@ -74,7 +74,7 @@ export function Compare({ ids }: { ids: string[] }) {
       )}
       {players.length > 1 && !same && <p className="mt-3 text-sm text-muted">These players are at different positions, so their measures are not comparable. Grades and board ranks still are.</p>}
       {players.length === 2 && same && both.length >= 3 && (
-        <Card className="mt-4" title="Shape of their game" note={`Percentiles against drafted ${POS_NAME[pos].toLowerCase()}s. The outer ring is the best.`}>
+        <Card className="mt-4" title="Shape of their game" note={`Percentiles against ${peers(pos)}. The outer ring is the best.`}>
           <Radar pos={pos} axes={both.map((m) => m.label)} a={{ name: players[0].name, values: both.map((m) => shownGrade(players[0].pcts[m.id])) }} b={{ name: players[1].name, values: both.map((m) => shownGrade(players[1].pcts[m.id])) }} />
         </Card>
       )}

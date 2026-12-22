@@ -40,10 +40,10 @@ def config(name):
     return yaml.safe_load((ROOT / "config" / f"{name}.yaml").read_text())
 
 
-def fetch(url, max_age_days):
+def fetch(url, max_age_days, save_as=None):
     """Return a local copy of url. A stale copy is refreshed; if that fails the stale copy is used."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / url.rsplit("/", 1)[1]
+    path = CACHE / (save_as or url.rsplit("/", 1)[1])
     if path.exists() and time.time() - path.stat().st_mtime < max_age_days * 86400:
         return path
     tmp = path.with_suffix(f".{os.getpid()}.part")
@@ -70,6 +70,14 @@ def nfl(name, season=None):
         "teams": f"stats_team/stats_team_reg_{season}.parquet",
     }[name]
     return pl.read_parquet(fetch(f"{NFLV}/{rel}", 1 if season is None else 3))
+
+
+def nfl_kicks(season):
+    """NFL field goals, extra points and punts. The college plays use the same file name, so this one is saved as nfl_*."""
+    path = fetch(f"{NFLV}/pbp/play_by_play_{season}.parquet", 3, save_as=f"nfl_play_by_play_{season}.parquet")
+    return pl.scan_parquet(path).filter(pl.col("season_type") == "REG").select(
+        "play_type", "field_goal_attempt", "field_goal_result", "extra_point_attempt", "extra_point_result", "punt_attempt", "punt_blocked",
+        "kicker_player_id", "punter_player_id", "kick_distance", "return_yards", "touchback", "yardline_100").collect()
 
 
 def warm(current):

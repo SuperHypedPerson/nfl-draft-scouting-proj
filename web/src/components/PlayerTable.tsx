@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/data";
-import { gapText, ordinal, rankText, signed, size, TIP } from "@/lib/format";
+import { gapText, ordinal, pct, rankText, signed, size, TIP } from "@/lib/format";
 import type { BoardPlayer } from "@/lib/types";
 import { button, Confidence, Grade, PlayerLink, PosBadge, Score } from "./ui";
 
@@ -42,6 +42,8 @@ export const COLUMNS = {
   size: { id: "size", label: "Size", sort: (p) => p.weight_lb, cell: (p) => size(p) },
   coverage: { id: "coverage", label: "Data", tip: TIP.coverage, sort: (p) => p.coverage, cell: (p) => `${Math.round(100 * p.coverage)}%` },
   change: { id: "change", label: "Change", tip: TIP.change, sort: (p) => p.change, cell: (p) => (p.change == null ? dash : signed(p.change)) },
+  draftChance: { id: "draftChance", label: "Draft chance", tip: TIP.draftChance, sort: (p) => p.draft_chance, cell: (p) => (p.draft_chance == null ? dash : pct(p.draft_chance)) },
+  nflChance: { id: "nflChance", label: "NFL chance", tip: TIP.nflChance, sort: (p) => p.nfl_chance, cell: (p) => (p.nfl_chance == null ? dash : pct(p.nfl_chance)) },
   status: { id: "status", label: "Status", up: true, sort: (p) => p.status, cell: (p) => p.status },
 } satisfies Record<string, Column>;
 
@@ -150,7 +152,7 @@ function PlayerCard({ p, extra }: { p: BoardPlayer; extra: Column[] }) {
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <div className="col-span-2">{p.archetype?.join(" / ") ?? "No clear archetype"}</div>
         <div className="text-muted">{size(p)}</div>
-        <div className="text-right text-muted">{p.edp ? `Mock pick ${Math.round(p.edp)}` : "Not in mocks"}</div>
+        <div className="text-right text-muted">{p.edp ? `Mock pick ${Math.round(p.edp)}` : p.draft_chance != null ? `${pct(p.draft_chance)} draft chance` : "Not in mocks"}</div>
         {extra.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-2"><dt className="text-xs text-muted">{c.label}</dt><dd>{c.cell(p)}</dd></div>
         ))}

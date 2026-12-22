@@ -1,4 +1,4 @@
-export type Pos = "QB" | "RB" | "WR" | "TE" | "OT" | "IOL" | "EDGE" | "IDL" | "LB" | "CB" | "S";
+export type Pos = "QB" | "RB" | "WR" | "TE" | "OT" | "IOL" | "EDGE" | "IDL" | "LB" | "CB" | "S" | "K" | "P";
 export type Kind = "direct" | "proxy" | "combine" | "film";
 
 export interface Metric {
@@ -45,6 +45,10 @@ export interface BoardPlayer {
   fits: Record<string, number>;
   pcts: Record<string, number>;
   change?: number;
+  /** Kickers and punters only: likely pick (past 257 means probably undrafted), and the two chances behind it. */
+  slot?: number;
+  draft_chance?: number;
+  nfl_chance?: number;
 }
 
 export interface TeamFit extends Target {
@@ -72,8 +76,8 @@ export interface Profile extends Omit<BoardPlayer, "fits"> {
   similar: {
     name: string;
     season: number;
-    round: number;
-    pick: number;
+    round: number | null;
+    pick: number | null;
     team: string;
     school: string;
     similarity: number;
@@ -121,6 +125,26 @@ export interface Team {
   picks: Pick[];
 }
 
+/** What the league did with kickers or punters, and how the grade did against it. */
+export interface SpecialistRecord {
+  pos: Pos;
+  n: number;
+  drafted: number;
+  drafted_auc: number;
+  nfl: number;
+  nfl_auc: number;
+  picked: number;
+  classes: number;
+  first_three_rounds: number;
+  earliest: number;
+  median_pick: number;
+  regulars: number;
+  regulars_undrafted: number;
+  lasted: number;
+  lasted_n: number;
+  lasted_auc: number | null;
+}
+
 export interface Meta {
   season: number;
   draft_year: number;
@@ -131,9 +155,10 @@ export interface Meta {
   positions: Record<Pos, Metric[]>;
   archetypes: Record<Pos, Record<string, Archetype>>;
   extra_labels: Record<string, string>;
-  position_value: Record<Pos, number>;
+  /** Kickers and punters are placed by draft chance, so they have no position value or trust. */
+  position_value: Partial<Record<Pos, number>>;
   board_value: { grade: number; position: number };
-  trust: Record<Pos, number>;
+  trust: Partial<Record<Pos, number>>;
   full_coverage: number;
   availability: Record<string, number>;
   targeting: {
@@ -142,8 +167,11 @@ export interface Meta {
     thin_sigma: number;
     min_mocks: number;
     unlisted: number;
+    specialist_sigma: number;
+    no_reach_after: number;
   };
   model_report: (Record<string, number> & { pos: string })[];
+  specialists: SpecialistRecord[];
   test_classes: number[];
   mocks: [source: string, author: string, date: string, url: string][];
 }

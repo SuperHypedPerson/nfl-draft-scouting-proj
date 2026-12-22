@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useFile, useSaved, useStore } from "@/lib/data";
-import { mark, POS_NAME, signed } from "@/lib/format";
+import { isSpecialist, mark, peers, POS_NAME, signed } from "@/lib/format";
 import { gradeWith, rawScore, type Weights } from "@/lib/model";
 import { link } from "@/lib/route";
 import type { Pos, Reference } from "@/lib/types";
@@ -75,7 +75,7 @@ function Bench({ pos, reference }: { pos: Pos; reference: Reference }) {
             </ul>
           )}
         </Card>
-        <Card title={moved ? "Your ranking" : "Current ranking"} note={total ? "Grades are compared with past draft picks scored with the same weights." : undefined}>
+        <Card title={moved ? "Your ranking" : "Current ranking"} note={total ? `Grades are compared with ${isSpecialist(pos) ? peers(pos) : "past draft picks"}, scored with the same weights.` : undefined}>
           {total ? (
             <table className="w-full text-sm">
               <thead><tr className="text-left text-xs text-muted"><th scope="col" className="w-10 pb-2 font-medium">Rank</th><th scope="col" className="w-14 pb-2 font-medium">Move</th><th scope="col" className="pb-2 font-medium">Player</th><th scope="col" className="pb-2 text-right font-medium">Grade</th></tr></thead>

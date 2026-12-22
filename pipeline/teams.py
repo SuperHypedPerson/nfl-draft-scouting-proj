@@ -7,6 +7,7 @@ from statistics import NormalDist
 import numpy as np
 import polars as pl
 
+from . import specialists
 from .players import nfl_position, read_csv
 from .sources import nfl
 
@@ -74,13 +75,21 @@ def _pct(values):
     return {k: 100 * (np.searchsorted(order, v, "left") + np.searchsorted(order, v, "right")) / 2 / len(order) for k, v in values.items()}
 
 
+def _usage(s):
+    """Snap share and count per game. A kicker or punter who took a special teams snap counts as playing the whole game."""
+    kicking = pl.col("position").is_in(specialists.POSITIONS)
+    return s.with_columns(
+        p=pl.when(kicking).then((pl.col("st_snaps") > 0).cast(pl.Float64)).otherwise(pl.max_horizontal("offense_pct", "defense_pct")),
+        n=pl.when(kicking).then(pl.col("st_snaps")).otherwise(pl.max_horizontal("offense_snaps", "defense_snaps")))
+
+
 def roster(season):
     """Current players with snap share, age, contract end and a performance percentile."""
     info = {r["gsis_id"]: r for r in nfl("players").select("gsis_id", "ngs_position", "position", "birth_date", "espn_id", "display_name", "pfr_id").iter_rows(named=True)}
     by_pfr = {r["pfr_id"]: g for g, r in info.items() if r["pfr_id"]}
     s = nfl("snaps", season).filter(pl.col("game_type") == "REG")
     games = s.group_by("team").agg(g=pl.col("week").n_unique())
-    s = s.with_columns(p=pl.max_horizontal("offense_pct", "defense_pct"), n=pl.max_horizontal("offense_snaps", "defense_snaps"))
+    s = _usage(s)
     share = s.group_by("pfr_player_id", "team").agg(s=pl.col("p").sum(), snaps=pl.col("n").sum(), last=pl.col("week").max()).join(games, on="team").sort("pfr_player_id", "team")
     now = {r["gsis_id"]: FIX.get(r["team"], r["team"]) for r in nfl("rosters", season).iter_rows(named=True) if r["status"] not in ("CUT", "RET")}
     ends = {}
@@ -119,7 +128,12 @@ def _quality(players, season):
     prot = _pct({t: -r["sacks_suffered"] / db[t] for t, r in tm.items()})
     run = _pct({t: r["rushing_epa"] / r["carries"] for t, r in tm.items()})
     raw, n = defaultdict(dict), lambda r, k: r.get(k) or 0
+    kicks = specialists.nfl_quality(season)
     for gid, p in players.items():
+        if p["pos"] in specialists.POSITIONS:
+            if p["share"] >= 0.25 and (p["pos"], gid) in kicks:
+                raw[p["pos"]][gid] = kicks[p["pos"], gid]
+            continue
         r, pos = st.get(gid), p["pos"]
         if p["share"] < 0.25 or p["snaps"] < 100:
             continue
@@ -148,7 +162,8 @@ def _quality(players, season):
 
 def needs(players, cfg, season):
     w = cfg["need_weights"]
-    picks = nfl("draft_picks").filter(pl.col("season").is_in([season - 1, season]) & (pl.col("pick") <= 100))
+    # Any pick spent on a kicker or punter is a real investment. Elsewhere only the first 100 count.
+    picks = nfl("draft_picks").filter(pl.col("season").is_in([season - 1, season]) & ((pl.col("pick") <= 100) | pl.col("position").is_in(specialists.POSITIONS)))
     info = dict(nfl("players").select("gsis_id", "ngs_position").iter_rows())
     fresh = defaultdict(int)
     fix = {"GNB": "GB", "KAN": "KC", "LAR": "LA", "LVR": "LV", "NOR": "NO", "NWE": "NE", "SFO": "SF", "TAM": "TB"}
@@ -163,7 +178,7 @@ def needs(players, cfg, season):
             avg = lambda f: sum(p["share"] * f(p) for p in top) / tot
             quality = 100 - avg(lambda p: p.get("quality", 35)) if top else 100
             contract = 100 * avg(lambda p: 0 if (p["signed_through"] or 0) > season else 1) if top else 100
-            depth = max(0, 100 - 50 * sum(1 for p in rest if (p["signed_through"] or 0) > season and p["share"] >= 0.15))
+            depth = 0 if pos in specialists.POSITIONS else max(0, 100 - 50 * sum(1 for p in rest if (p["signed_through"] or 0) > season and p["share"] >= 0.15))
             limit = cfg["decline_age"][pos]
             age = avg(lambda p: float(np.clip(50 + 16.7 * (p.get("age", 27) - limit), 0, 100))) if top else 50
             invest = max(0, 100 - 60 * fresh[t, pos])
@@ -173,9 +188,11 @@ def needs(players, cfg, season):
                            "starters": [{"name": p["name"], "share": round(min(p["share"], 1), 2), "age": round(p["age"], 1) if "age" in p else None,
                                          "through": p["signed_through"], "quality": round(p["quality"]) if "quality" in p else None} for p in top]}
     # Express need as a rank among every team and position, so 90 means a bigger hole than 90% of them.
-    ranks = _pct({k: v["need"] for k, v in out.items()})
-    for k, v in out.items():
-        v["raw"], v["need"] = v["need"], round(float(ranks[k]), 1)
+    # Kickers and punters are measured on that same scale without moving anyone else's place on it.
+    scale = sorted(v["need"] for (_, pos), v in out.items() if pos not in specialists.POSITIONS)
+    for v in out.values():
+        x = v["need"]
+        v["raw"], v["need"] = x, round(float(100 * (np.searchsorted(scale, x, "left") + np.searchsorted(scale, x, "right")) / 2 / len(scale)), 1)
     return out
 
 
@@ -188,7 +205,8 @@ def demand(players, fits, archetypes, season, coaches, minimum=70):
     pfr = {r["pfr_id"]: r["espn_id"] for r in nfl("players").select("pfr_id", "espn_id").iter_rows(named=True) if r["pfr_id"]}
     use = defaultdict(lambda: defaultdict(float))
     for y in range(season - 2, season + 1):
-        s = nfl("snaps", y).filter(pl.col("game_type") == "REG").with_columns(p=pl.max_horizontal("offense_pct", "defense_pct"))
+        s = nfl("snaps", y).filter(pl.col("game_type") == "REG")
+        s = _usage(s)
         for pid, t, sh in s.group_by("pfr_player_id", "team").agg(pl.col("p").sum() / 17).sort("pfr_player_id", "team").iter_rows():
             t, f = FIX.get(t, t), fits.get(str(pfr.get(pid)))
             if f and coaches[season].get(t) == coaches[y].get(t):
@@ -260,7 +278,10 @@ def target_score(weights, need, match, grade, value):
 
 
 def label(score, avail, avail_next, edp, pick):
-    """Can wait and Reach come first: they change the advice even when the player is a good target."""
+    """Can wait and Reach come first: they change the advice even when the player is a good target.
+
+    For kickers and punters edp is capped at the usual pick for a drafted one, because most will not be drafted at all.
+    """
     if avail_next is not None and avail_next >= 0.75:
         return "Can wait"
     if edp >= max(pick * 1.2, pick + 3) and avail >= 0.75:

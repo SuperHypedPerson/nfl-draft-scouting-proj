@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useStore } from "@/lib/data";
-import { fill, mark, POS_NAME, POSITIONS, TIP } from "@/lib/format";
+import { fill, isSpecialist, mark, peers, POS_NAME, POSITIONS, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Pos } from "@/lib/types";
 import { Scatter } from "../Charts";
@@ -57,6 +57,7 @@ export function Position({ pos }: { pos: Pos }) {
   const [y, setY] = useState(usable[1]?.id);
   if (!POSITIONS.includes(pos)) return <p>There is no position by that name. <a className="underline" href={link("positions")}>See all positions</a></p>;
 
+  const record = meta.specialists.find((r) => r.pos === pos);
   const rows = players.filter((p) => p.pos === pos && String(p.draft_year) === year);
   const name = (id: string) => metrics.find((m) => m.id === id)!.label;
   const dots = rows.filter((p) => p.pcts[x] != null && p.pcts[y] != null).slice(0, 80).map((p) => ({ id: p.id, name: p.name, pos, x: p.pcts[x], y: p.pcts[y] }));
@@ -71,6 +72,12 @@ export function Position({ pos }: { pos: Pos }) {
           {rows.length} players on the {year} board. <a className="underline" href={link("archetypes", pos)}>See the archetypes</a> or <a className="underline" href={link("lab", pos)}>change the weights</a>.
         </p>
       </header>
+      {record && (
+        <p className="mb-4 rounded-lg border border-line bg-card p-4 text-sm">
+          <b className="font-semibold">Most are never drafted.</b> Only {record.picked} {POS_NAME[pos].toLowerCase()}s were picked in the last {record.classes} drafts,
+          half of them at pick {record.median_pick} or later, and {record.regulars_undrafted} of the NFL's {record.regulars} current regulars went undrafted.
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <PosPicker value={pos} onChange={(p) => (window.location.hash = link("position", p!))} />
         <Select label="Class" value={year} onChange={setYear} options={years} />
@@ -78,10 +85,10 @@ export function Position({ pos }: { pos: Pos }) {
       <PlayerTable
         players={rows}
         sort="posRank"
-        columns={[C.posRank, C.player, { ...C.grade, cell: (p) => <Score value={p.grade} /> }, C.archetype, ...usable.slice(0, 7).map((m) => metricColumn(m.id, m.label, m.tip))]}
+        columns={[C.posRank, C.player, { ...C.grade, cell: (p) => <Score value={p.grade} /> }, C.archetype, ...(isSpecialist(pos) && year === String(meta.draft_year) ? [C.draftChance, C.nflChance] : []), ...usable.slice(0, 7).map((m) => metricColumn(m.id, m.label, m.tip))]}
       />
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card title="Any two measures" note="Percentiles against drafted players. The best players sit at the top right.">
+        <Card title="Any two measures" note={`Percentiles against ${peers(pos)}. The best players sit at the top right.`}>
           <div className="mb-8 flex flex-wrap gap-3">
             <Select label="Across" value={x} onChange={setX} options={options} />
             <Select label="Up" value={y} onChange={setY} options={options} />
@@ -93,12 +100,13 @@ export function Position({ pos }: { pos: Pos }) {
             {[...metrics].sort((a, b) => b.w - a.w).map((m) => (
               <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_96px_24px] items-center gap-2">
                 <Tip text={m.tip}>{m.label}</Tip>
-                <span className={`h-2.5 rounded-r ${m.kind === "film" || m.kind === "combine" ? "hatched border border-line" : ""}`} style={{ width: `${(100 * m.w) / 25}%`, background: m.kind === "film" || m.kind === "combine" ? undefined : mark(pos) }} />
+                <span className={`h-2.5 rounded-r ${m.kind === "film" || m.kind === "combine" ? "hatched border border-line" : ""}`} style={{ width: `${(100 * m.w) / Math.max(25, ...metrics.map((x) => x.w))}%`, background: m.kind === "film" || m.kind === "combine" ? undefined : mark(pos) }} />
                 <span className="text-right font-semibold">{m.w}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted">Hatched bars wait for film or the combine. Trust in this position's past grades: <Tip text={TIP.board}>{Math.round(100 * meta.trust[pos])}%</Tip>.</p>
+          <p className="mt-3 text-xs text-muted">Hatched bars wait for film{isSpecialist(pos) ? ". " : " or the combine. "}
+            {isSpecialist(pos) ? "The board places him by his chance of being drafted, not by position value." : <>Trust in this position's past grades: <Tip text={TIP.board}>{Math.round(100 * meta.trust[pos]!)}%</Tip>.</>}</p>
         </Card>
       </div>
     </>

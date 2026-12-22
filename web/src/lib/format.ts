@@ -1,6 +1,11 @@
 import type { BoardPlayer, Meta, Pos } from "./types";
 
-export const POSITIONS: Pos[] = ["QB", "RB", "WR", "TE", "OT", "IOL", "EDGE", "IDL", "LB", "CB", "S"];
+export const POSITIONS: Pos[] = ["QB", "RB", "WR", "TE", "OT", "IOL", "EDGE", "IDL", "LB", "CB", "S", "K", "P"];
+/** Few kickers and punters are drafted, so they are compared with everyone who reached the NFL, drafted or not. */
+export const isSpecialist = (pos: Pos) => pos === "K" || pos === "P";
+
+/** Who the percentiles compare a player with, for running text. */
+export const peers = (pos: Pos) => (isSpecialist(pos) ? `college ${POS_NAME[pos].toLowerCase()}s who reached the NFL` : `drafted ${POS_NAME[pos].toLowerCase()}s`);
 
 export const POS_NAME: Record<Pos, string> = {
   QB: "Quarterback",
@@ -14,11 +19,13 @@ export const POS_NAME: Record<Pos, string> = {
   LB: "Linebacker",
   CB: "Cornerback",
   S: "Safety",
+  K: "Kicker",
+  P: "Punter",
 };
 
 const FAMILY: Record<Pos, string> = {
   QB: "qb", RB: "skill", WR: "skill", TE: "skill", OT: "line-o", IOL: "line-o",
-  EDGE: "front", IDL: "front", LB: "lb", CB: "db", S: "db",
+  EDGE: "front", IDL: "front", LB: "lb", CB: "db", S: "db", K: "st", P: "st",
 };
 export const fill = (pos: Pos) => `var(--${FAMILY[pos]})`;
 export const mark = (pos: Pos) => `var(--${FAMILY[pos]}-m)`;
@@ -53,11 +60,15 @@ export const day = (iso: string) =>
 
 const PERCENT = new Set([
   "sack_rate", "deep_rate", "int_rate", "explosive", "success", "workload", "team_share", "fd_td", "behind_line",
+  "touchback", "xp_pct", "fg_pct",
   "team_sack_rate", "pressure", "sack_share", "tfl_share", "solo_share",
 ]);
 export function rawValue(id: string, v: number) {
   if (PERCENT.has(id)) return `${(100 * v).toFixed(1)}%`;
   if (id === "cpoe") return `${signed(v, 1)} pts`;
+  if (id === "fg_over" || id === "fg_long" || id === "pin" || id === "punt_tb") return `${signed(100 * v, 1)} pts`;
+  if (id === "net_over" || id === "gross_over") return `${signed(v, 1)} yds`;
+  if (id === "career_fg" || id === "career_punts") return `${Math.round(v)}`;
   if (id === "top40") return `${Math.round(v)} yds a game`;
   if (id === "career_db") return `${Math.round(v)}`;
   return v.toFixed(2);
@@ -69,7 +80,10 @@ export function metricLabel(meta: Meta, pos: Pos, id: string) {
 
 export const TIP = {
   grade: "0 to 100. 80 means better than 80% of players drafted at this position since 2019. For later classes it is a projection. The shaded line is the likely range.",
-  board: "The grade pulled toward 50 where the data is thin or past grades at the position have been unreliable, plus the position's value. It sets the rank.",
+  board: "The grade pulled toward 50 where the data is thin or past grades at the position have been unreliable, plus the position's value. It sets the rank. Kickers and punters are placed by their chance of being drafted instead.",
+  special: "0 to 100. 80 means better than 80% of the college kickers or punters who reached the NFL since 2019, drafted or not.",
+  draftChance: "Chance he is drafted, judged from his grade and from who was picked since 2019. About four kickers and punters are drafted in a normal year.",
+  nflChance: "Chance he plays in an NFL game, drafted or not. About half of the NFL's regular kickers and punters went undrafted.",
   edp: "Expected draft pick: the average of recent public mock drafts. It never affects the grade.",
   gap: "Expected pick minus board rank. A plus means this board likes him more than the mocks do.",
   confidence: "How much of the position's scoring weight has real data behind it. Most players stay Low until film and combine numbers arrive.",
@@ -81,5 +95,5 @@ export const TIP = {
   match: "How well his archetype fits the kinds of players this team uses at the position.",
   target: "35% need, 25% archetype match, 25% grade, 15% value against the expected pick.",
   avail: "Chance he is still there at this pick, judged from the mock drafts.",
-  percentile: "Compared with players drafted at this position since 2019. Higher is always better.",
+  percentile: "Compared with players drafted at this position since 2019. Higher is always better. Kickers and punters are compared with those who reached the NFL.",
 };
