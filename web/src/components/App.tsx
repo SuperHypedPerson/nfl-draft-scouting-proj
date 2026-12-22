@@ -109,7 +109,9 @@ function Shell() {
             <div className="w-full sm:w-72">{store && <PlayerSearch onPick={(p) => (window.location.hash = link("player", p.id))} />}</div>
             {store && (
               <p className="pb-2 text-xs text-muted sm:pb-0">
-                College games through {day(store.meta.data_date)}. NFL games through {day(store.meta.nfl_through)}.
+                {store.meta.data_date === store.meta.nfl_through
+                  ? `College and NFL games through ${day(store.meta.data_date)}.`
+                  : `College games through ${day(store.meta.data_date)}. NFL games through ${day(store.meta.nfl_through)}.`}
               </p>
             )}
           </div>
@@ -118,7 +120,7 @@ function Shell() {
               This data is {Math.floor(age)} days old. Run the data refresh to bring in newer games.
             </p>
           )}
-          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 outline-none sm:px-8">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-4 outline-none sm:py-6 sm:px-8">
             {failed ? <Problem>The scouting data did not load. Check your connection and try again.</Problem> : store ? <Screen route={route} /> : <Loading what="the board" />}
           </main>
           <footer className="border-t border-line px-4 py-5 text-xs text-muted sm:px-8">
