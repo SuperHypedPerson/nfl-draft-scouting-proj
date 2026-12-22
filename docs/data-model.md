@@ -1,0 +1,30 @@
+# Data model
+
+There is no database. The pipeline writes JSON to `web/public/data`, and the browser reads it. That keeps the app free to
+host as plain files. If several people ever need to save grades in one place, that is the point to add a database.
+
+**Player id:** the ESPN college athlete id, as a string. It survives transfers, and ESPN keeps it in the NFL.
+
+**Positions:** `QB RB WR TE OT IOL EDGE IDL LB CB S`
+
+| File | Contents |
+|---|---|
+| `meta.json` | Dates, config versions, position weights, archetypes, model report, mock draft sources |
+| `board.json` | `{players: [...]}`, one short row per prospect, sorted by draft year and then rank |
+| `players/<id>.json` | Everything on the profile page |
+| `teams.json` | Record, needs with their inputs, archetype demand, picks owned, targets for each pick |
+| `matrix.json` | Target Score for all 32 teams against the top 50 |
+| `film/<id>.json` | Notes from the film agents. The pipeline never writes or deletes these |
+
+## Fields worth explaining
+
+| Field | Meaning |
+|---|---|
+| `grade` | 0 to 100. 80 means better than 80% of players drafted at that position. For later classes it is a projection |
+| `lo`, `hi` | The range around the grade. It widens with missing data and years left in college |
+| `coverage` | Share of the position's weight that data filled. A free substitute counts half |
+| `board` | Board Value, which sets `rank`: grade pulled toward 50 by trust, plus positional value |
+| `pcts` | Percentile for each metric, already flipped so that higher is always better. A missing metric is absent, never zero |
+| `edp`, `mocks` | Expected pick and how many mock drafts name him. Never used in `grade` |
+| `gap` | Expected pick minus board rank. Positive means the board likes him more than the mocks do |
+| `seasons` | School and jersey number for each year |
