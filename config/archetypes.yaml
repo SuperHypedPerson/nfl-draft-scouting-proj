@@ -1,0 +1,53 @@
+# Traits: [metric, target percentile, weight, stand-in]. A stand-in is used only while the real metric is
+# missing, and the app then marks the fit as an estimate. Traits with neither are left out of the fit.
+version: "2026.12-1"
+archetypes:
+  QB:
+    Field general: {means: "Wins with accuracy, ball security and experience.", like: Drew Brees, traits: [[cpoe, 85, 2], [int_rate, 75, 1], [career_db, 70, 1]]}
+    Vertical gunslinger: {means: "Wins by pushing the ball downfield.", like: Matthew Stafford, traits: [[deep_rate, 85, 2], [size, 65, 1]]}
+    Dual threat: {means: "Runs well enough to change how a defense lines up.", like: Lamar Jackson, traits: [[rush_value, 85, 2], [athletic, 80, 1], [sack_rate, 50, 1]]}
+    Off-script creator: {means: "Extends plays without taking sacks.", like: Patrick Mahomes, traits: [[sack_rate, 80, 1], [deep_rate, 75, 1], [rush_value, 65, 1]]}
+  RB:
+    Power back: {means: "Gains more than his line gives him.", like: Derrick Henry, traits: [[after_line, 80, 2], [size, 75, 1], [success, 65, 1]]}
+    Home-run hitter: {means: "Turns a crease into a long gain.", like: Jahmyr Gibbs, traits: [[explosive, 85, 2], [speed, 80, 1, open_yards]]}
+    Elusive zone runner: {means: "Makes defenders miss in space.", like: Aaron Jones, traits: [[open_yards, 85, 2], [burst, 65, 1, epa_rush]]}
+    Receiving back: {means: "A real part of the passing game.", like: Alvin Kamara, traits: [[rypta, 85, 2], [pass_protection, 55, 1]]}
+  WR:
+    Boundary X: {means: "Big outside receiver who beats press and wins contested balls.", like: Mike Evans, traits: [[size, 75, 1], [contested_catch, 75, 1, fd_td], [top40, 80, 1]]}
+    Separator: {means: "Gets open against anyone and moves the chains.", like: Davante Adams, traits: [[top40, 85, 1], [fd_td, 80, 1], [drop_rate, 70, 1, rypta]]}
+    Deep threat: {means: "Forces safeties to back up.", like: Tyreek Hill, traits: [[speed, 90, 2, big_catch], [burst, 70, 1, ypr]]}
+    After-catch weapon: {means: "Most dangerous with the ball already in his hands.", like: Deebo Samuel, traits: [[yac, 85, 2], [fd_td, 70, 1]]}
+  TE:
+    Seam stretcher: {means: "A big receiver who threatens the deep middle.", like: Kyle Pitts, traits: [[athletic, 85, 1, ypr], [rypta, 80, 1]]}
+    Complete Y: {means: "Blocks and catches well enough to stay on the field.", like: George Kittle, traits: [[run_block, 75, 1, size], [rypta, 65, 1], [inline_share, 70, 1]]}
+    Chain mover: {means: "Reliable target who converts.", like: Mark Andrews, traits: [[contested_catch, 80, 1, fd_td], [team_share, 75, 1], [size, 60, 1]]}
+    Blocking specialist: {means: "Earns his snaps in the run game.", like: Marcedes Lewis, traits: [[run_block, 85, 2], [size, 75, 1]]}
+  OT:
+    Pass-set technician: {means: "Protects the quarterback on an island.", like: David Bakhtiari, traits: [[pass_block_win, 85, 2, team_sack_rate], [true_pass_set, 80, 1, penalties]]}
+    Athletic zone tackle: {means: "Reaches and climbs in a zone run game.", like: Trent Williams, traits: [[athletic, 85, 1], [team_line_yards, 65, 1]]}
+    Road grader: {means: "Moves people in the run game.", like: Penei Sewell, traits: [[team_line_yards, 85, 2], [size, 80, 1]]}
+  IOL:
+    Power mover: {means: "Displaces defenders at the point of attack.", like: Quenton Nelson, traits: [[team_line_yards, 85, 2], [size, 75, 1]]}
+    Zone athlete: {means: "Wins with movement and range.", like: Jason Kelce, traits: [[athletic, 85, 1], [scheme_range, 70, 1]]}
+    Pocket anchor: {means: "Keeps the middle of the pocket firm.", like: Joe Thuney, traits: [[pass_block_win, 80, 1, penalties], [team_sack_rate, 80, 1]]}
+  EDGE:
+    Speed bender: {means: "Wins around the corner.", like: Von Miller, traits: [[burst, 80, 1, sack_share], [bend, 85, 1], [pass_rush_win, 75, 1, pressure]]}
+    Power rusher: {means: "Collapses the pocket through blockers.", like: Cameron Jordan, traits: [[size, 75, 1], [pressure, 75, 1], [stops, 65, 1]]}
+    Complete end: {means: "Three-down end who rushes and defends the run.", like: Myles Garrett, traits: [[pass_rush_win, 80, 1, pressure], [stops, 80, 1], [size, 65, 1]]}
+    Edge setter: {means: "Shuts down the outside run first.", like: Jadeveon Clowney, traits: [[stops, 85, 2], [size, 75, 1]]}
+  IDL:
+    Interior disruptor: {means: "Gets into the backfield from the inside.", like: Aaron Donald, traits: [[pass_rush_win, 85, 2, pressure], [burst, 75, 1, tfl_share]]}
+    Nose anchor: {means: "Holds the middle and frees linebackers.", like: Vita Vea, traits: [[size, 85, 1], [double_teams, 80, 1], [stops, 70, 1]]}
+    Two-way tackle: {means: "Useful against run and pass.", like: Chris Jones, traits: [[stops, 75, 1], [pressure, 75, 1], [size, 60, 1]]}
+  LB:
+    Coverage linebacker: {means: "Stays on the field on passing downs.", like: Fred Warner, traits: [[ball_pg, 85, 2], [speed, 75, 1]]}
+    Downhill thumper: {means: "Fills gaps and finishes tackles.", like: Bobby Wagner, traits: [[solo_share, 85, 2], [missed_tackle, 70, 1], [size, 70, 1]]}
+    Pressure linebacker: {means: "Dangerous when sent after the passer.", like: Micah Parsons, traits: [[blitz, 85, 2], [tfl_share, 75, 1]]}
+  CB:
+    Press-man corner: {means: "Travels with receivers at the line.", like: Sauce Gardner, traits: [[man_coverage, 85, 2, opp_pass_epa], [size, 65, 1], [speed, 70, 1]]}
+    Zone ballhawk: {means: "Reads the quarterback and takes the ball away.", like: Trevon Diggs, traits: [[ball_pg, 85, 2], [burst, 65, 1]]}
+    Slot corner: {means: "Covers inside and tackles.", like: Mike Hilton, traits: [[missed_tackle, 75, 1, solo_share], [pd_pg, 75, 1], [burst, 65, 1, blitz]]}
+  S:
+    Center fielder: {means: "Covers the deep middle.", like: Jessie Bates, traits: [[opp_pass_epa, 80, 1], [speed, 80, 1], [ball_pg, 75, 1]]}
+    Box enforcer: {means: "Plays near the line like an extra linebacker.", like: Derwin James, traits: [[solo_share, 85, 2], [missed_tackle, 75, 1, tfl_share], [size, 65, 1]]}
+    Hybrid matchup safety: {means: "Lines up anywhere and takes on tight ends.", like: Kyle Hamilton, traits: [[alignment_range, 85, 2, blitz], [opp_pass_epa, 65, 1]]}

@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { boardValue, gradeWith, pickTargets, rawScore, teamNeeds } from "../src/lib/model.ts";
+import type { BoardPlayer, Meta, Pos, Reference, Team } from "../src/lib/types.ts";
+
+const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), "utf8"));
+const meta: Meta = read("meta.json");
+const players: BoardPlayer[] = read("board.json").players;
+const teams: Team[] = read("teams.json");
+const reference: Reference = read("reference.json");
+const now = players.filter((p) => p.draft_year === meta.draft_year);
+
+function bar(pos: Pos) {
+  const metrics = meta.positions[pos];
+  const weights = Object.fromEntries(metrics.map((m) => [m.id, m.w]));
+  const { metrics: ids, rows } = reference[pos];
+  const raws = rows.map((r) => rawScore(metrics, weights, meta.availability, Object.fromEntries(ids.map((id, i) => [id, r[i]])))!);
+  return { metrics, weights, raws: raws.sort((a, b) => a - b) };
+}
+
+test("the weight lab's default weights give the pipeline's grades and board values", () => {
+  const bars = new Map<Pos, ReturnType<typeof bar>>();
+  for (const p of now) {
+    if (p.grade === null || Object.keys(p.pcts).some((k) => meta.positions[p.pos].find((m) => m.id === k)?.kind === "combine")) continue;
+    if (!bars.has(p.pos)) bars.set(p.pos, bar(p.pos));
+    const b = bars.get(p.pos)!;
+    const grade = gradeWith(rawScore(b.metrics, b.weights, meta.availability, p.pcts)!, b.raws);
+    assert.ok(Math.abs(grade - p.grade) < 2.5, `${p.name}: ${grade} against ${p.grade}`);
+    assert.ok(Math.abs(boardValue(meta, p, p.grade) - p.board!) < 0.1, p.name);
+  }
+});
+
+test("targets match the pipeline for every pick of every team", () => {
+  for (const t of teams) {
+    const got = pickTargets(meta, t, teamNeeds(t), now);
+    t.picks.forEach((pick, i) => {
+      const same = pick.targets.filter((x) => got[i].some((y) => y.id === x.id && Math.abs(y.score - x.score) < 0.3 && y.label === x.label));
+      assert.ok(same.length >= pick.targets.length - 1, `${t.abbr} pick ${pick.overall}: ${same.length} of ${pick.targets.length}`);
+    });
+  }
+});
+
+test("raising a need raises that position's targets", () => {
+  const t = teams[0];
+  const isWR = new Set(now.filter((p) => p.pos === "WR").map((p) => p.id));
+  const count = (need: number) => pickTargets(meta, t, { ...teamNeeds(t), WR: need }, now).flat().filter((x) => isWR.has(x.id)).length;
+  assert.ok(count(100) > count(0));
+});

@@ -1,0 +1,32 @@
+version: "2026.12-1"
+season: 2026
+draft_year: 2027
+availability: {direct: 1.0, proxy: 0.5}
+season_blend: [0.55, 0.30, 0.15]
+# Samples at which a player's own number and the position average count equally.
+steady: {dropbacks: 150, attempts: 150, carries: 60, catches: 25, team_throws: 150, games: 4}
+schedule_weight: 0.35          # how much one SD of schedule strength moves a non-EPA metric
+confidence: {high: 0.80, medium: 0.60}
+range: {base: 6, per_missing: 26, per_year_out: 5}
+board_value: {grade: 0.80, position: 0.20}
+position_value: {QB: 100, EDGE: 85, OT: 85, WR: 80, CB: 80, IDL: 70, S: 55, TE: 50, LB: 50, IOL: 50, RB: 45}
+archetype: {hybrid_gap: 5, minimum: 70, measured_share: 0.5}
+prior_snaps: 200               # recruiting prior and performance count equally at this many snaps
+snaps_per_start: 55
+snaps_per_appearance: 20
+composite_drills:              # drills that count double
+  QB: [shuttle]
+  RB: [broad_jump]
+  WR: [forty, vertical]
+  TE: [forty, broad_jump]
+  OT: [shuttle, broad_jump]
+  IOL: [shuttle, broad_jump]
+  EDGE: [cone, broad_jump]
+  IDL: [broad_jump]
+  LB: [forty, shuttle]
+  CB: [forty, vertical, broad_jump]
+  S: [forty, vertical, broad_jump]
+extra_labels: {size: Height and weight, big_catch: "Catches of 20+ yards per reception", ypr: Yards per reception, fd_td: First downs and touchdowns per catch, solo_share: Share of team solo tackles, blitz: Sacks and hurries per game}
+# The board pulls a grade toward 50 when it rests on little data, or when past grades at the position said
+# little about NFL careers (docs/model-report.md). The grade itself is never changed.
+trust: {full_coverage: 0.60, prior_auc: 0.65, prior_n: 60, full_gain: 0.20, floor: 0.30}

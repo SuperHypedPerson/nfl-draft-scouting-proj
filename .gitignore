@@ -1,0 +1,10 @@
+.cache/
+.film_cache/
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+web/out/
+*.tsbuildinfo
+next-env.d.ts
