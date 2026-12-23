@@ -11,12 +11,14 @@ import polars as pl
 from . import outcomes, specialists, teams
 from .combine import add_combine
 from .features import season_features
-from .line import line_features, starts
-from .players import (add_positions, add_recruiting, college_history, draft_window, drafted, match_names, read_csv)
+from .line import line_features, lineups, regular, starts
+from .players import (add_honors, add_positions, add_recruiting, college_history, draft_window, drafted, match_names, read_csv,
+                      tackle_shares)
 from .score import CAREER, Scorer
 from .sources import FIRST_SEASON, ROOT, college, config, warm
 
 OUT = ROOT / "web" / "public" / "data"
+LINE = ("OT", "IOL")
 UNLISTED = 140  # expected pick for players no mock names; two mocks run past pick 95
 
 
@@ -56,10 +58,13 @@ def tiers(values):
     return out
 
 
-def trust_by_position(report, cfg):
-    """How far to believe a grade, from how well past grades separated NFL starters from the rest."""
+def trust_by_position(record, cfg, stage):
+    """How far to believe a grade, from how well past grades separated NFL starters from the rest.
+
+    record: what outcomes.compare returned. stage: "before" or "after" the combine, whichever this class is at."""
     t = cfg["trust"]
-    auc = {r["pos"]: (r["Weighted score"], r["n"]) for r in report}
+    key = lambda r: "old_" + stage if "passes" in r and not r["passes"] else "new_" + stage
+    auc = {r["pos"]: (r["full"][key(r)], r["full"]["n"]) for r in record}
     out = {}
     for pos in cfg["position_value"]:
         a, n = auc.get(pos, (t["prior_auc"], 0))
@@ -86,8 +91,10 @@ def yearly_growth(scorer, people, season, special=False):
         years_out = season - p["hs_year"] + 1
         if (p.get("pos") in specialists.POSITIONS) != special:
             continue
+        if p.get("pos") in LINE:  # nothing in a lineman's grade grows from one season to the next
+            continue
         if p["last_season"] == season and p["fbs"] and p.get("pos") and 2 <= years_out <= 4 and season - 1 in p["years"]:
-            now, then = scorer.grade(a, season), scorer.grade(a, season - 1)
+            now, then = scorer.grade(a, season), scorer.grade(a, season - 1, wait=int(p["pos"] in scorer.fill))
             if now and then:
                 d[years_out].append(now["grade"] - then["grade"])
     return {k: max(0.0, float(np.mean(v))) for k, v in d.items()}
@@ -98,7 +105,7 @@ def similar(scorer, pos, pcts, drafted_rows, results, k=5):
            and m.get("ref") is None]
     found = []
     for a, r in drafted_rows.items():
-        if r["pos"] != pos or a not in scorer.ref_profiles:
+        if r["pos"] != pos or a not in scorer.bar:
             continue
         pc = scorer.ref_pcts[a]
         both = [i for i in ids if i in pc]
@@ -143,6 +150,33 @@ def specialist_report(history):
         "- Wind, altitude, domes, snaps and holds are not adjusted for.", ""]
 
 
+def record_table(record, trust):
+    """The app's grade on past drafts, and the contests between old and new grades."""
+    two = lambda x: "" if x is None else f"{x:.2f}"
+    live = lambda r: "old" if "passes" in r and not r["passes"] else "new"
+    lines = ["## The grade on the board", "",
+             "A drafted player counts as a success if he played at least half of his team's snaps in two of his first four seasons, or "
+             "made a Pro Bowl or All-Pro team. The number is the chance that the grade ranks a random success above a random miss: "
+             "0.50 is a coin flip, 1.00 is perfect. The 2016 to 2022 classes have four full seasons. Where the grade has little record "
+             "of being right, the board pulls it toward 50 (the trust column). The grade itself is not changed.", "",
+             "| Position | Players, 2016 to 2022 | Successes | Before the combine | After the combine | Draft slot | Trust on the board |", "|---" * 7 + "|"]
+    for r in record:
+        f = r["full"]
+        lines.append(f"| {r['pos']} | {f['n']} | {f['starters']} | {two(f[live(r) + '_before'])} | {two(f[live(r) + '_after'])} | {two(f['slot'])} | {trust[r['pos']]} |")
+    lines += ["", "## New grades against the old ones", "",
+              "A new grade replaces the old one only if it wins on the 2016 to 2022 classes and at least ties on 2023 and 2024, both before "
+              "and after the combine. The two newer classes are an early check: two seasons at half the snaps for 2023 picks, one for "
+              "2024 picks. Each cell shows old, then new.", "",
+              "| Position | 2016 to 2022, before | 2016 to 2022, after | 2023 and 2024, before | 2023 and 2024, after | Players | Result |", "|---" * 7 + "|"]
+    for r in record:
+        if "passes" in r:
+            cells = [f"{two(r[t]['old_' + s])}, {two(r[t]['new_' + s])}" for t in ("full", "early") for s in ("before", "after")]
+            lines.append(f"| {r['pos']} | " + " | ".join(cells) + f" | {r['full']['n']}, {r['early']['n']} | {'New grade used' if r['passes'] else 'Old grade kept, new one shown as a trial'} |")
+    return lines + ["", "- The 2016 to 2022 columns flatter the new grades, because their weights were chosen after seeing those classes. The 2023 "
+                    "and 2024 classes are the fairer check, but they are small.",
+                    "- Past players are tested at their NFL position. Wrong labels on current players make live grades less accurate than this.", ""]
+
+
 def games_text(n):
     return f"{n} NFL game{'' if n == 1 else 's'}" if n else "Never played in the NFL"
 
@@ -158,25 +192,25 @@ def place_specialists(ranked, special):
     return out
 
 
-def model_report(report, years, trust, matched, total, history):
+def model_report(report, record, years, trust, matched, total, history):
     cols = ["Draft slot", "Weighted score", "Simple model", "Tree model"]
     lines = [
         "# Does the score predict NFL careers?", "",
         "Written by `python -m pipeline.run`. Do not edit by hand.", "",
+        *record_table(record, trust), "## Against trained models and the draft", "",
         f"Each model trained on earlier draft classes and was tested on the next one ({years[1]} to {years[-1]}). The question was "
         "whether a drafted player played at least half of his team's snaps in two of his first four seasons, or made a Pro Bowl or "
         "All-Pro team. The number is the chance that the model ranks a random success above a random miss: 0.50 is a coin flip, "
         "1.00 is perfect.", "",
-        "| Position | Players | Successes | " + " | ".join(cols) + " | Trust on the board |", "|---" * 8 + "|",
-        *[f"| {r['pos']} | {r['n']} | {r['starters']} | " + " | ".join(f"{r[c]:.2f}" for c in cols) + f" | {trust.get(r['pos'], '')} |" for r in report],
+        "| Position | Players | Successes | " + " | ".join(cols) + " |", "|---" * 7 + "|",
+        *[f"| {r['pos']} | {r['n']} | {r['starters']} | " + " | ".join(f"{r[c]:.2f}" for c in cols) + " |" for r in report],
         "",
         "What this means:", "",
         "- The NFL's own draft slot beats every version of the score overall. Treat the grade as a second opinion.",
         "- The trained models did not beat the weighted score by a clear margin, so the weighted score stays, as the spec's release rule asks.",
-        "- Where the score has little record of being right, the board pulls grades toward 50 (the trust column). The grade itself is not changed.",
         "- Samples are small. A position with 31 players can move a lot from one class to the next.",
-        "- Percentiles compare players with every class since 2019, later ones included. Outcomes are never shared across years.",
-        f"- {matched} of {total} drafted players since 2019 were matched to their college seasons. Most of the rest played below the FBS level.", "",
+        "- Percentiles compare players with every class since 2019, later ones included. The tests start with the 2016 class. Outcomes are never shared across years.",
+        f"- {matched} of {total} drafted players since 2016 were matched to their college seasons. Most of the rest played below the FBS level.", "",
         *specialist_report(history)]
     path = ROOT / "docs" / "model-report.md"
     path.write_text("\n".join(lines))
@@ -199,31 +233,49 @@ def main():
     add_recruiting(people, season)
     past, missed, total = drafted(people, year)
     past = {a: r for a, r in past.items() if people[a]["last_season"] < season}
-    group = specialists.alumni(people, past, season)
-    past = {a: r for a, r in past.items() if a not in group}
+    group = specialists.alumni(people, {a: r for a, r in past.items() if r["season"] >= 2019}, season)
+    past = {a: r for a, r in past.items() if r["pos"] not in specialists.POSITIONS}
+    recent_past = {a: r for a, r in past.items() if r["season"] >= 2019}
     mock_rows, status_rows = read_csv("mock_picks.csv"), read_csv("status.csv")
     mocked, mock_miss = match_names(mock_rows, people, season)
     stat, stat_miss = match_names(status_rows, people, season)
     status = {a: status_rows[i] for i, a in stat.items()}
-    add_positions(people, {a: r["pos"] for a, r in (past | group).items()}, {a: mock_rows[i]["pos"] for i, a in mocked.items()})
+    hand_rows = read_csv("positions.csv")
+    by_hand, hand_miss = match_names(hand_rows, people, season)
+    tackles = tackle_shares(pl.concat(feats).filter(pl.col("metric") == "run_share").select("athlete", "value", "n").iter_rows())
+    add_positions(people, {a: r["pos"] for a, r in (past | group).items()}, {a: mock_rows[i]["pos"] for i, a in mocked.items()},
+                  {a: hand_rows[i] for i, a in by_hand.items()}, tackles, cfg["secondary"])
+    honor_miss = add_honors(people, read_csv("honors.csv"))
     kicks = pl.concat([specialists.features(y, season) for y in range(FIRST_SEASON, season + 1)])
     feats.append(kicks)
     specialists.add_positions(people, kicks)
     recent = starts([season - 1, season], season)
+    known = lineups([season - 1, season], season)
     for a, p in people.items():
         p["sos"] = {y: sched.get((r["team_id"], y), (0, 0))[0] for y, r in p["years"].items()}
         p["own"] = sched.get((p["school_id"], p["last_season"]), (0, -1))[1] or -1
         if p["last_season"] == season:
             p["starts"] = recent.get(a, 0)
+        p["given"] = {"recruiting": p.get("recruit_grade")}
     feats.append(line_features(people, pl.concat(lines), pl.concat(pens), range(FIRST_SEASON, season + 1)))
-    add_combine(people, past, cfg["composite_drills"], season)
+    tested_class = add_combine(people, past, cfg["composite_drills"], season)
 
-    scorer = Scorer(cfg, pos_cfg, arch_cfg, pl.concat(feats), people)
+    feats = pl.concat(feats)
+    scorer = Scorer(cfg, pos_cfg, arch_cfg, feats, people, positions["fill"], positions["background"])
     scorer.build_reference(past | group)
-    scorer.ref_pcts = {a: scorer.percentiles(people[a]["pos"], prof) for a, prof in scorer.ref_profiles.items()}
+    # Models that do not set the board: a trial grade, and what the newest models replaced.
+    side = config("compare")
+    trial, replaced = (Scorer(cfg, ms, {pos: {} for pos in ms}, feats.filter(pl.col("athlete").is_in(
+        [a for a, p in people.items() if {p.get("pos"), p.get("pos_alt")} & set(ms)])), people, side["fill"]) for ms in (side["trial"], side["replaced"]))
+    trial.build_reference(past), replaced.build_reference(past)
+    if tested_class:
+        for s in (scorer, trial, replaced):
+            s.after |= {a for a, p in people.items() if p["last_season"] == season and draft_window(p, season)[0] == year}
     results = outcomes.careers(past, season - 1)
     report, tested, model = outcomes.evaluate(scorer, past, results, [p for p in pos_cfg if p not in specialists.POSITIONS])
-    trust = trust_by_position(report, cfg)
+    record = outcomes.compare(scorer, past, results, [p for p in pos_cfg if p not in specialists.POSITIONS],
+                              {pos: (scorer, replaced) for pos in side["replaced"]} | {pos: (trial, scorer) for pos in side["trial"]})
+    trust = trust_by_position(record, cfg, "after" if tested_class else "before")
     sp = cfg["specialists"]
     chances = specialists.Chances(scorer, group, season, sp["minimum"])
     kept = specialists.lasted(scorer, group, season)
@@ -233,6 +285,16 @@ def main():
 
     today = date.today()
     edp = teams.expected_picks(mock_rows, mocked, today, tcfg["availability"])
+
+    def value(pos, shown, cov, future):
+        # A future grade already carries its own range and prior, so only the position's record counts there.
+        tr = trust[pos] if future else min(trust[pos], cov / cfg["trust"]["full_coverage"])
+        return cfg["board_value"]["grade"] * (50 + tr * (shown - 50)) + cfg["board_value"]["position"] * cfg["position_value"][pos]
+
+    def project(now, w, p, pos):
+        base = w * (now or 0) + (1 - w) * prior(p.get("recruit_grade"))
+        grow = 0 if pos in LINE else growth.get(min(season - p["hs_year"] + 2, 4), 0)
+        return min(99.0, base + grow * (1 - base / 100))
 
     # Grade everyone in college now
     rows = []
@@ -244,12 +306,15 @@ def main():
         cls = max(earliest, year + 1) if st == "Returning" else earliest
         if cls > year + 2:
             continue
-        g = scorer.grade(a, season)
         future = cls > year
+        # The new models judge youth as it will be on draft day.
+        grade_at = lambda pos: scorer.grade(a, season, pos, wait=(cls - year) if pos in scorer.fill else 0)
+        benched = p["pos"] in LINE and not regular(known.get(a, {}), cfg["linemen"])
+        g = None if benched else grade_at(p["pos"])
         special = p["pos"] in specialists.POSITIONS
         if special and (g is None or not specialists.enough(scorer, a, season, sp["minimum"])):
             continue
-        if g is None and a not in edp and not (future and (p.get("recruit_grade") or 0) >= 95):
+        if g is None and a not in edp and not (future and (p.get("recruit_grade") or 0) >= (0 if benched else 95) and p.get("recruit_grade")):
             continue
         played = sum(min(r["games_rostered"] or 0, 14) for r in p["years"].values())
         snaps = cfg["snaps_per_start"] * p["starts"] + cfg["snaps_per_appearance"] * max(played - p["starts"], 0) if g else 0
@@ -261,18 +326,19 @@ def main():
             projected = min(99.0, grade + special_growth.get(min(season - p["hs_year"] + 2, 4), 0) * (1 - grade / 100))
         elif future:
             w = snaps / (snaps + cfg["prior_snaps"])
-            years_out = season - p["hs_year"] + 1
-            now = grade if grade is not None else 0
-            base = w * now + (1 - w) * prior(p.get("recruit_grade"))
-            projected = min(99.0, base + growth.get(min(years_out + 1, 4), 0) * (1 - base / 100))
+            projected = project(grade, w, p, p["pos"])
         shown = projected if future else grade
         half = cfg["range"]["base"] + cfg["range"]["per_missing"] * (1 - cov) + cfg["range"]["per_year_out"] * (cls - year)
-        bv = None
+        bv = alt = None
         if shown is not None and not special:
-            # A future grade already carries its own range and prior, so only the position's record counts there.
-            tr = trust[p["pos"]] if future else min(trust[p["pos"]], cov / cfg["trust"]["full_coverage"])
-            bv = cfg["board_value"]["grade"] * (50 + tr * (shown - 50)) + cfg["board_value"]["position"] * cfg["position_value"][p["pos"]]
-        rows.append({"a": a, "p": p, "g": g, "class": cls, "latest": latest, "earliest": earliest, "status": st or ("Eligible" if not future else "Underclassman"),
+            bv = value(p["pos"], shown, cov, future)
+            # An unsure position is graded both ways, and he ranks on the lower one.
+            if p["pos_alt"] and (ga := None if g is None else grade_at(p["pos_alt"])):
+                other = project(ga["grade"], w, p, p["pos_alt"]) if future else ga["grade"]
+                alt = {"pos": p["pos_alt"], "grade": other, "coverage": ga["coverage"], "board": value(p["pos_alt"], other, ga["coverage"], future),
+                       "pcts": {m["id"]: ga["pcts"].get(m["id"]) for m in pos_cfg[p["pos_alt"]] if m["id"] in ga["pcts"]}}
+                bv = min(bv, alt["board"])
+        rows.append({"a": a, "p": p, "g": g, "alt": alt, "benched": benched, "class": cls, "latest": latest, "earliest": earliest, "status": st or ("Eligible" if not future else "Underclassman"),
                      "grade": shown, "current": grade, "board": bv, "coverage": cov, "lo": max(1, shown - half) if shown is not None else None,
                      "hi": min(99, shown + half) if shown is not None else None, "snaps": snaps, "special": special} | (special_chances(chances, p["pos"], g, sp["sigma"]) if special else {}) | (
                          {"confidence": "Medium" if specialists.enough(scorer, a, season, sp["settled"]) else "Low"} if special else {}))
@@ -288,7 +354,7 @@ def main():
             r["rank"] = i
         c = ranked + [r for r in c if r["board"] is None]
         for pos in pos_cfg:
-            for i, r in enumerate(sorted((r for r in ranked if r["p"]["pos"] == pos), key=lambda r: -r["grade"]), 1):
+            for i, r in enumerate(sorted((r for r in ranked if r["p"]["pos"] == pos), key=lambda r: -r["board" if pos in LINE else "grade"]), 1):  # unsure linemen count at their lower grade
                 r["pos_rank"] = i
         listed = {id(r) for r in [r for r in c if not r["special"]][:limit]}
         keep += [r for r in c if id(r) in listed or r["a"] in edp or (r["special"] and r["pos_rank"] <= sp["listed"]["now" if cls == year else "later"])]
@@ -301,7 +367,7 @@ def main():
     need = teams.needs(nfl_players, tcfg, season)
     fits = {}
     for a, r in (past | group).items():
-        if a in scorer.ref_profiles:
+        if a in scorer.bar:
             f, _ = scorer_fits(scorer, a, r)
             if f:
                 fits[str(a)] = (r["pos"], f)
@@ -360,6 +426,7 @@ def main():
     X = [outcomes.features(scorer, r["a"], r["g"], [p for p in pos_cfg if p not in specialists.POSITIONS]) for r in current if r["g"] and not r["special"]]
     chance = dict(zip([r["a"] for r in current if r["g"] and not r["special"]], model.predict_proba(np.array(X))[:, 1]))
     board = []
+    ids = {pos: {m["id"] for m in ms} for pos, ms in pos_cfg.items()}
     for r in keep:
         a, p, g, e = r["a"], r["p"], r["g"], r.get("edp") or {}
         gap = round(e["edp"] - r["rank"]) if e.get("mocks") and r.get("rank") else None
@@ -370,12 +437,14 @@ def main():
                "edp": e.get("edp") if e.get("mocks") else None, "mocks": e.get("mocks", 0), "gap": gap,
                "height_in": p["height"], "weight_lb": p["weight"], "years_out": season - p["hs_year"] + 1,
                "fits": {f["name"]: f["fit"] for f in g["fits"]} if g else {},
-               "pcts": {k: round(v) for k, v in g["pcts"].items() if k not in ("height", "weight")} if g else {}}
+               "pcts": {k: round(v) for k, v in g["pcts"].items() if k not in ("height", "weight") or k in ids[p["pos"]]} if g else {}}
+        if r["alt"]:
+            row["alt"] = r["alt"] | {"pcts": {k: round(v) for k, v in r["alt"]["pcts"].items()}}
         if r["special"]:
             row |= {"slot": r["slot"], "draft_chance": r["drafted"], "nfl_chance": r["nfl"]}
         trend = []
-        for y in sorted(p["years"]):
-            gy = scorer.grade(a, y)
+        for y in sorted(p["years"]) if p["pos"] not in LINE else ():
+            gy = scorer.grade(a, y, wait=season - y + r["class"] - year if p["pos"] in scorer.fill else 0)
             if gy:
                 trend.append({"season": y, "grade": round(gy["grade"], 1)})
         if len(trend) > 1:
@@ -383,7 +452,8 @@ def main():
         board.append(row)
         stats = []
         for y in sorted(p["years"]):
-            vals = {m["id"]: scorer.values[a, m["id"]][y][0] for m in pos_cfg[p["pos"]] if y in scorer.values.get((a, m["id"]), {})}
+            used = {m.get("career", m["id"]) for m in pos_cfg[p["pos"]] + positions["background"].get(p["pos"], [])}
+            vals = {m: scorer.values[a, m][y][0] for m in sorted(used) if y in scorer.values.get((a, m), {})}
             if CAREER.get(p["pos"]) in vals:  # a running total, not that season's count
                 k = CAREER[p["pos"]]
                 vals[k] = sum(v for s, (v, _) in scorer.values[a, k].items() if s <= y)
@@ -397,11 +467,14 @@ def main():
         write(f"players/{a}.json", row | {
             "pcts": g["pcts"] if g else {}, "raw_score": g["raw"] if g else None, "current_grade": r["current"],
             "school_id": p["school_id"], "earliest_draft": r["earliest"], "latest_draft": r["latest"], "jersey": p["jersey"],
-            "pos_source": p["pos_source"], "stars": p.get("stars"), "recruit_grade": p.get("recruit_grade"), "hs_year": p["hs_year"],
+            "pos_source": p["pos_source"], "pos_listed": p["pos_listed"], "pos_alt": p["pos_alt"], "pos_confidence": p["pos_confidence"],
+            "honors": sorted(p.get("honors", [])), "benched": r["benched"], "trial": trial_grade(trial, a, r, p, season, year),
+            "starts": [{"season": y, "starts": s, "lineups": n} for y, (s, n) in sorted(known.get(a, {}).items())] if p["pos"] in LINE else [],
+            "stars": p.get("stars"), "recruit_grade": p.get("recruit_grade"), "hs_year": p["hs_year"],
             "seasons": [{"season": y, "school": v["team_location"], "school_id": v["team_id"], "jersey": v["jersey"], "games": v["games_rostered"]}
                         for y, v in sorted(p["years"].items())],
             "fits": g["fits"] if g else [], "trend": trend, "stats": stats, "drills": p.get("drills", {}), "team_fits": tf[:5],
-            "similar": similar(scorer, p["pos"], g["pcts"], group if r["special"] else past, results) if g else [], "starter_chance": chance.get(a),
+            "similar": similar(scorer, p["pos"], g["pcts"], group if r["special"] else recent_past, results) if g else [], "starter_chance": chance.get(a),
             "mock_range": [e["low"], e["high"]] if e.get("mocks") else None, "status_source": status.get(a, {}).get("source"),
             "config": positions["version"], "data_date": asof})
     board.sort(key=lambda r: (r["draft_year"], r["rank"] or 9999))
@@ -414,19 +487,20 @@ def main():
     bar = {}
     for pos, ms in pos_cfg.items():
         ids = [m["id"] for m in ms if m["kind"] in ("direct", "proxy")]
-        rows_ = [pc for a, pc in scorer.ref_pcts.items() if people[a]["pos"] == pos and scorer.enough_play(pos, pc)]
+        rows_ = [pc for a, pc in scorer.ref_pcts.items() if a in scorer.bar and people[a]["pos"] == pos and scorer.enough_play(pos, pc)]
         bar[pos] = {"metrics": ids, "rows": [[round(pc[i]) if i in pc else None for i in ids] for pc in rows_]}
     write("reference.json", bar)
     write("meta.json", {
         "season": season, "draft_year": year, "generated": str(today), "data_date": asof, "nfl_through": table["through"],
         "versions": {"positions": positions["version"], "archetypes": archetypes["version"], "scoring": cfg["version"], "teams": tcfg["version"]},
-        "positions": pos_cfg, "archetypes": arch_cfg, "extra_labels": cfg["extra_labels"], "position_value": cfg["position_value"],
+        "positions": pos_cfg, "fill": positions["fill"], "background": positions["background"], "trial": side["trial"], "archetypes": arch_cfg, "extra_labels": cfg["extra_labels"], "position_value": cfg["position_value"],
         "board_value": cfg["board_value"], "trust": trust, "full_coverage": cfg["trust"]["full_coverage"], "availability": cfg["availability"],
         "targeting": {"weights": tcfg["target_weights"], "need_weights": tcfg["need_weights"], **tcfg["availability"], "unlisted": UNLISTED, "specialist_sigma": sp["sigma"], "no_reach_after": sp["no_reach_after"]},
-        "model_report": report, "specialists": history, "test_classes": tested[1:], "growth": growth,
+        "model_report": report, "record": record, "tested_class": tested_class, "specialists": history, "test_classes": tested[1:], "growth": growth,
         "mocks": sorted({(m["source"], m["author"], m["date"], m["url"]) for m in mock_rows}, key=lambda m: (m[2], m[0]), reverse=True)})
-    model_report(report, tested, trust, len(past) + sum(r["pick"] is not None for r in group.values()), total, history)
-    print(f"{len(board)} prospects; matched {len(past) + sum(r['pick'] is not None for r in group.values())} of {total} drafted players since 2019")
+    model_report(report, record, tested, trust, len(past) + sum(r["pick"] is not None for r in group.values()), total, history)
+    print(f"{len(board)} prospects; matched {len(past) + sum(r['pick'] is not None for r in group.values())} of {total} drafted players since 2016")
+    print("honors not matched:", honor_miss, "| hand positions not matched:", [m[0] for m in hand_miss])
     print("not matched, drafted:", len(missed), "| mocks:", sorted({m[0] for m in mock_miss}), "| status:", sorted({m[0] for m in stat_miss}))
     print("trust", trust, "| growth", growth)
 
@@ -434,6 +508,14 @@ def main():
 def special_chances(chances, pos, g, sigma):
     drafted = chances.chance(pos, g["raw"], "drafted")
     return {"drafted": drafted, "nfl": max(drafted, chances.chance(pos, g["raw"], "nfl")), "slot": specialists.likely_pick(drafted, sigma)}
+
+
+def trial_grade(trial, a, r, p, season, year):
+    """A grade under test. It is shown on the profile and moves nothing on the board."""
+    if p["pos"] not in trial.positions or not r["g"]:
+        return None
+    g = trial.grade(a, season, wait=r["class"] - year)
+    return {"grade": g["grade"], "coverage": g["coverage"], "pcts": {m["id"]: g["pcts"][m["id"]] for m in trial.positions[p["pos"]] if m["id"] in g["pcts"]}} if g else None
 
 
 def scorer_fits(scorer, a, r):

@@ -2,7 +2,7 @@
 
 import { FilmRoom } from "@/components/film/FilmRoom";
 import { useFile, useSaved, useStore } from "@/lib/data";
-import { fill, isSpecialist, mark, metricLabel, ordinal, pct, peers, POS_NAME, rankText, rawValue, size, TIP } from "@/lib/format";
+import { fill, isSpecialist, mark, metricLabel, ordinal, pct, peers, POS_NAME, rankText, rawValue, shownGrade, size, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Metric, Profile } from "@/lib/types";
 import { Trend } from "../Charts";
@@ -27,7 +27,7 @@ function Sheet({ p }: { p: Profile }) {
   const future = p.draft_year > meta.draft_year;
   const facts = [
     ["Board rank", p.rank && p.rank <= 450 ? ordinal(p.rank) : rankText(p.rank), TIP.board],
-    [`${p.pos} rank`, p.pos_rank ? ordinal(p.pos_rank) : "–", "His place among this class at the position, on grade alone."],
+    [`${p.pos} rank`, p.pos_rank ? ordinal(p.pos_rank) : "–", p.alt ? "His place among this class at the position. Where it is unclear which position a player plays, his lower grade counts." : "His place among this class at the position, on grade alone."],
     ["Mock pick", p.edp ? String(Math.round(p.edp)) : "None", p.edp ? `${TIP.edp}\nNamed in ${p.mocks} of ${meta.mocks.length} mocks${p.mock_range ? `, from pick ${p.mock_range[0]} to ${p.mock_range[1]}` : ""}.` : TIP.edp],
     ["Data", `${Math.round(100 * p.coverage)}%`, TIP.coverage],
   ];
@@ -40,13 +40,13 @@ function Sheet({ p }: { p: Profile }) {
       <header className="-mx-4 -mt-2 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(p.pos) }}>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
           <div className="min-w-0">
-            <p className="font-medium">{POS_NAME[p.pos]}, {p.school}{p.jersey && ` #${p.jersey}`}</p>
+            <p className="font-medium">{POS_NAME[p.pos]}{p.pos_alt && ` or ${POS_NAME[p.pos_alt].toLowerCase()}`}, {p.school}{p.jersey && ` #${p.jersey}`}</p>
             <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{p.name}</h1>
             <p className="mt-1">
               {size(p)}. {p.draft_year} class, {p.status.toLowerCase()}
               {p.latest_draft > p.earliest_draft && p.status === "Eligible" && " but not declared"}.
             </p>
-            <p className="mt-2 text-lg font-semibold">{p.archetype?.join(" / ") ?? "No clear archetype yet"}</p>
+            <p className="mt-2 text-lg font-semibold">{p.archetype?.join(" / ") ?? (meta.fill[p.pos] != null ? "Archetype: not enough evidence yet" : "No clear archetype yet")}</p>
           </div>
           <div className="rounded-lg bg-card p-4 text-ink">
             <div className="flex items-center gap-4">
@@ -57,6 +57,7 @@ function Sheet({ p }: { p: Profile }) {
               </div>
             </div>
             {p.grade != null && <div className="mt-3"><Range lo={p.lo!} hi={p.hi!} value={p.grade} width={220} /></div>}
+            {p.alt && <p className="mt-2 text-sm"><Tip text="His exact position is not clear, so he is graded at both. The board ranks him on the lower one.">As {p.alt.pos}</Tip> <b className="font-semibold">{shownGrade(p.alt.grade)}</b><span className="text-muted">, as {p.pos} {shownGrade(p.grade!)}</span></p>}
             <p className="mt-3 flex items-center gap-2 text-sm"><Confidence level={p.confidence} /> <Tip text={TIP.confidence}>confidence</Tip></p>
           </div>
         </div>
@@ -76,6 +77,8 @@ function Sheet({ p }: { p: Profile }) {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
           <Breakdown p={p} />
+          <Trial p={p} />
+          <Around p={p} />
           <Card><FilmRoom player={{ id: p.id }} /></Card>
           <Similar p={p} />
         </div>
@@ -89,7 +92,7 @@ function Sheet({ p }: { p: Profile }) {
                   <Bar value={f.fit} color={mark(p.pos)} />
                 </li>
               ))}
-              {!p.fits.length && <li className="text-muted">Not enough playing time to judge.</li>}
+              {!p.fits.length && <li className="text-muted">{meta.fill[p.pos] != null ? "Not enough evidence yet. A lineman's style shows in his combine numbers." : "Not enough playing time to judge."}</li>}
             </ul>
             {p.fits.some((f) => f.estimated) && <p className="mt-3 text-xs text-muted">Some traits use a stand-in stat until better data arrives.</p>}
           </Card>
@@ -107,6 +110,7 @@ function Sheet({ p }: { p: Profile }) {
   );
 }
 
+const SOURCE: Record<string, string> = { hand: "a check by hand", play: "his weight and where he makes his tackles", recruiting: "his recruiting label", "size estimate": "his size", nfl: "the NFL" };
 const WAIT: Record<string, string> = { combine: "Arrives at the combine in March", film: "Needs film", direct: "No data for him", proxy: "No data for him" };
 
 function Breakdown({ p }: { p: Profile }) {
@@ -115,7 +119,9 @@ function Breakdown({ p }: { p: Profile }) {
   const have = metrics.filter((m) => p.pcts[m.id] != null);
   const missing = metrics.filter((m) => p.pcts[m.id] == null);
   const latest = p.stats.at(-1);
+  const filled = meta.fill[p.pos];
   const why = (m: Metric) => `${m.tip}${m.kind === "proxy" && m.ideal ? `\nStands in for ${m.ideal.toLowerCase()}, which free data lacks, so it counts half.` : ""}`;
+  if (p.benched) return <Card title="What the grade is made of"><p>He started fewer than a quarter of the games where his team's lineup was recorded, so he is not graded on his own record yet.</p></Card>;
   return (
     <Card title="What the grade is made of" note={`Bars are percentiles against ${peers(p.pos)} since 2019${isSpecialist(p.pos) ? "" : ", or this season's regulars where the tip says so"}.`}>
       <table className="w-full text-sm">
@@ -133,7 +139,7 @@ function Breakdown({ p }: { p: Profile }) {
               <th scope="row" className="py-2 text-left font-normal"><Tip text={why(m)}>{m.label}</Tip></th>
               <td className="pl-3 text-right whitespace-nowrap">{m.kind === "proxy" ? <Tip text="A stand-in stat, so it counts half.">{m.w / 2}</Tip> : m.w}</td>
               <td className="hidden pl-3 text-right whitespace-nowrap text-muted sm:table-cell">{latest?.values[m.id] != null ? rawValue(m.id, latest.values[m.id]) : ""}</td>
-              <td className="pl-4"><Bar value={p.pcts[m.id]} color={mark(p.pos)} /></td>
+              <td className="pl-4">{m.id === "honors" ? (p.honors.length ? `First team, ${p.honors.join(" and ")}` : "None") : <Bar value={p.pcts[m.id]} color={mark(p.pos)} />}</td>
             </tr>
           ))}
         </tbody>
@@ -141,7 +147,7 @@ function Breakdown({ p }: { p: Profile }) {
       {missing.length > 0 && (
         <div className="mt-4 rounded-lg p-3 text-sm hatched">
           <div className="rounded bg-card p-3">
-            <p className="font-semibold">Not measured yet, so not counted</p>
+            <p className="font-semibold">{filled == null || missing.every((m) => m.kind === "combine") && !meta.tested_class ? "Not measured yet, so not counted" : `Not measured, so counted as average (${filled})`}</p>
             <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">
               {missing.map((m) => (
                 <li key={m.id} className="flex justify-between gap-3 border-t border-line py-1.5">
@@ -153,11 +159,12 @@ function Breakdown({ p }: { p: Profile }) {
           </div>
         </div>
       )}
+      {filled != null && !meta.tested_class && <p className="mt-3 text-sm"><b className="font-semibold">Treat this grade as rough.</b> Until the combine it rests only on honors, age and weight, so a young, heavy lineman nobody is talking about can score very high.</p>}
       <p className="mt-3 text-sm text-muted">
         Weighted average {p.raw_score?.toFixed(1) ?? "–"}, then compared with {isSpecialist(p.pos) ? "those" : "drafted"} players graded the same way.{" "}
         <a className="underline" href={link("lab", p.pos)}>Change the weights</a>
       </p>
-      {p.stats.length > 1 && (
+      {p.stats.length > 1 && have.some((m) => p.stats.some((s) => s.values[m.id] != null)) && (
         <details className="mt-3 text-sm">
           <summary className="min-h-8 font-medium">All seasons</summary>
           <div className="mt-2 overflow-x-auto">
@@ -175,6 +182,54 @@ function Breakdown({ p }: { p: Profile }) {
           </div>
         </details>
       )}
+    </Card>
+  );
+}
+
+function Trial({ p }: { p: Profile }) {
+  const { meta } = useStore();
+  const metrics = meta.trial[p.pos];
+  if (!p.trial || !metrics) return null;
+  return (
+    <Card title={`Trial grade: ${shownGrade(p.trial.grade)}`} note="A newer way to grade this position. It has not beaten the grade above on enough past drafts, so it does not move the board.">
+      <table className="w-full text-sm">
+        <tbody>
+          {metrics.filter((m) => m.kind !== "combine" || p.trial!.pcts[m.id] != null).map((m) => (
+            <tr key={m.id} className="border-t border-line first:border-0">
+              <th scope="row" className="py-2 text-left font-normal"><Tip text={m.tip}>{m.label}</Tip></th>
+              <td className="pl-3 text-right">{m.w}</td>
+              <td className="w-2/5 pl-4">{p.trial!.pcts[m.id] != null ? <Bar value={p.trial!.pcts[m.id]} color={mark(p.pos)} /> : <span className="text-muted">No data, counts as average</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/** Numbers that describe a lineman's team more than him. */
+function Around({ p }: { p: Profile }) {
+  const { meta } = useStore();
+  const items = (meta.background[p.pos] ?? []).filter((m) => p.pcts[m.id] != null);
+  const starts = p.starts.filter((s) => s.lineups > 0);
+  if (!items.length && !starts.length) return null;
+  const latest = p.stats.at(-1);
+  return (
+    <Card title="The line around him" note="Not part of the grade. On past drafts these numbers said nothing about who became an NFL starter.">
+      <table className="w-full text-sm">
+        <tbody>
+          {items.map((m) => (
+            <tr key={m.id} className="border-t border-line first:border-0">
+              <th scope="row" className="py-2 text-left font-normal"><Tip text={m.tip}>{m.label}</Tip></th>
+              <td className="pl-3 text-right whitespace-nowrap text-muted">{latest?.values[m.id] != null ? rawValue(m.id, latest.values[m.id]) : ""}</td>
+              <td className="w-2/5 pl-4"><Bar value={p.pcts[m.id]} color={mark(p.pos)} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {starts.map((s) => (
+        <p key={s.season} className="mt-2 text-sm">{s.season}: started {s.starts} of the {s.lineups} games where his team's lineup was recorded.</p>
+      ))}
     </Card>
   );
 }
@@ -242,7 +297,7 @@ function Measurements({ p }: { p: Profile }) {
         {p.seasons.map((s) => <li key={s.season} className="flex justify-between border-t border-line py-1"><span>{s.season}, {s.school}</span><span className="text-muted">{s.games != null && `${s.games} games`}</span></li>)}
       </ul>
       {p.stars != null && <p className="mt-2 text-sm text-muted">{p.stars}-star recruit in {p.hs_year}.{p.draft_year > 2027 ? "" : " Not part of the grade."}</p>}
-      {p.pos_source && <p className="mt-1 text-xs text-muted">Position from {p.pos_source}.</p>}
+      {p.pos_source && <p className="mt-1 text-xs text-muted">Position from {SOURCE[p.pos_source] ?? p.pos_source}{p.pos_listed && p.pos_listed !== p.pos && `. His school lists him as ${p.pos_listed}`}.{p.pos_alt && ` He may play ${POS_NAME[p.pos_alt].toLowerCase()} instead.`}</p>}
     </Card>
   );
 }

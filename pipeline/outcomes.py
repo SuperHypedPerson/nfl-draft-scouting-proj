@@ -17,7 +17,7 @@ LEVELS = ["Out of league", "Contributor", "Starter", "Star"]
 def careers(drafted, last_complete):
     """Snap share by season (out of a full season), and the level reached in the first four seasons."""
     snaps = pl.concat([nfl("snaps", y).select("season", "game_type", "pfr_player_id", "offense_pct", "defense_pct")
-                       for y in range(2019, last_complete + 2)], how="vertical_relaxed").filter(pl.col("game_type") == "REG")
+                       for y in range(2016, last_complete + 1)], how="vertical_relaxed").filter(pl.col("game_type") == "REG")
     share = snaps.with_columns(p=pl.max_horizontal("offense_pct", "defense_pct")).group_by("pfr_player_id", "season").agg(
         s=pl.col("p").sum())
     by = defaultdict(dict)
@@ -35,7 +35,10 @@ def careers(drafted, last_complete):
             level = 1
         else:
             level = 0
-        out[a] = {"level": level if done or level == 3 else None, "final": done, "shares": [round(s, 2) for s in ys]}
+        # The two newest classes with at least two full seasons get an early check on what has been played so far.
+        seen = last_complete - r["season"] + 1
+        hit = level >= 2 if done else level == 3 or sum(s >= 0.5 for s in ys) >= (2 if seen == 3 else 1)
+        out[a] = {"test": "full" if done else "early" if seen >= 2 else None, "hit": hit, "level": level if done or level == 3 else None, "final": done, "shares": [round(s, 2) for s in ys]}
     return out
 
 
@@ -43,6 +46,32 @@ def features(scorer, a, g, positions):
     p = scorer.people[a]
     return [g["raw"], g["coverage"], p.get("own", 0.0), g["pcts"].get("size", 50), g["pcts"].get("youth", 50),
             *[float(p["pos"] == q) for q in positions]]
+
+
+def compare(scorer, drafted, results, positions, rivals):
+    """How well each grade picks out future starters, before and after the combine.
+
+    rivals: {pos: (new scorer, old scorer)} where two models compete. The new one passes if it beats the old one on the
+    classes with four full seasons and at least ties on the two after them, both before and after the combine.
+    """
+    out = []
+    for pos in positions:
+        new, old = rivals.get(pos, (scorer, None))
+        row = {"pos": pos}
+        for test in ("full", "early"):
+            rows = [(a, r) for a, r in drafted.items() if r["pos"] == pos and results[a]["test"] == test and a in new.ref_profiles]
+            graded = {(k, before): {a: g["raw"] for a, r in rows if (g := s.grade(a, r["season"] - 1, before=before))}
+                      for k, s in (("new", new), ("old", old)) if s for before in (True, False)}
+            rows = [(a, r) for a, r in rows if all(a in g for g in graded.values())]
+            hit = [results[a]["hit"] for a, _ in rows]
+            auc = lambda v: round(float(roc_auc_score(hit, v)), 2) if 0 < sum(hit) < len(hit) else None
+            row[test] = {"n": len(rows), "starters": sum(hit), "slot": auc([-r["pick"] for _, r in rows]),
+                         **{f"{k}_{'before' if before else 'after'}": auc([g[a] for a, _ in rows]) for (k, before), g in graded.items()}}
+        if old:
+            f, e = row["full"], row["early"]
+            row["passes"] = all(f[f"new_{t}"] > f[f"old_{t}"] and e[f"new_{t}"] >= e[f"old_{t}"] for t in ("before", "after"))
+        out.append(row)
+    return out
 
 
 def evaluate(scorer, drafted, results, positions, min_auc_gain=0.0):

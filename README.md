@@ -25,8 +25,8 @@ python -m pytest tests
 
 | Folder | What it holds |
 |---|---|
-| `config/` | Every weight, archetype and team setting. Change a number here, not in code |
-| `data/` | Hand-entered facts with sources: mock drafts, draft declarations, traded picks |
+| `config/` | Every weight, archetype and team setting. Change a number here, not in code. `compare.yaml` holds trial and retired grades |
+| `data/` | Hand-entered facts with sources: mock drafts, draft declarations, traded picks, All-America linemen, checked positions |
 | `pipeline/` | Downloads, scores and writes the files the app reads |
 | `web/` | The app (Next.js, TypeScript, Tailwind) |
 | `docs/` | [Data audit](docs/data-audit.md), [data model](docs/data-model.md), [model report](docs/model-report.md) |
@@ -36,6 +36,10 @@ python -m pytest tests
 - **College and NFL data** refresh when the pipeline runs. A GitHub Action does that every Tuesday.
 - **Mock drafts:** add rows to `data/mock_picks.csv`. Ten or more mocks narrow the availability estimates.
 - **Declarations:** add rows to `data/status.csv`.
+- **Positions:** add a row with a link to `data/positions.csv` when a player's position is wrong or unclear. It overrides every
+  other source. `also` names a second position, if he plays both.
+- **All-America teams:** add each December's first-team offensive linemen to `data/honors.csv`. The pipeline names any row it
+  cannot match.
 - **Trades:** add rows to `data/pick_trades.csv`.
 
 ## Credits

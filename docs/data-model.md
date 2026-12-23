@@ -24,8 +24,15 @@ host as plain files. If several people ever need to save grades in one place, th
 | `grade` | 0 to 100. 80 means better than 80% of players drafted at that position. For later classes it is a projection |
 | `lo`, `hi` | The range around the grade. It widens with missing data and years left in college |
 | `coverage` | Share of the position's weight that data filled. A free substitute counts half |
+| `alt` | Second position, with its grade, for a lineman or defensive back whose position is unclear. `board` is then the lower of the two |
+| `pos_listed`, `pos_alt` | What the school lists, and the second position when unsure or when he plays both |
+| `pos_confidence` | `low` means both grades are shown |
+| `pos_source` | What decided `pos`: `nfl`, `hand` (`data/positions.csv`), `mock drafts`, `roster`, `play` (weight and tackles), `recruiting` or `size estimate` |
+| `trial` | A cornerback or safety grade under test. It never affects `board` |
+| `starts` | Linemen only: starts, and the games that had a recorded lineup. Shown, not scored |
+| `benched` | A lineman who started under a quarter of recorded lineups, so he has no grade of his own |
 | `board` | Board Value, which sets `rank`: grade pulled toward 50 by trust, plus positional value |
-| `pcts` | Percentile for each metric, already flipped so that higher is always better. A missing metric is absent, never zero |
+| `pcts` | Percentile for each metric, already flipped so that higher is always better. A missing metric is absent, never zero. It also holds background numbers that are not in the grade |
 | `edp`, `mocks` | Expected pick and how many mock drafts name him. Never used in `grade` |
 | `gap` | Expected pick minus board rank. Positive means the board likes him more than the mocks do |
 | `seasons` | School and jersey number for each year |

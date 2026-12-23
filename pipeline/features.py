@@ -105,6 +105,7 @@ def season_features(season, current):
     out.append(long(g, "receiver_player_id", **m))
 
     out += defense(season, current, p, passes)
+    out.append(run_share(season, current, p))
 
     # Penalties
     part = pl.read_parquet(college("participants", season, current), columns=["game_id", "play_id", "penalized_player_id"])
@@ -174,6 +175,17 @@ def defense(season, current, p, passes):
     if full_box or season <= 2020:
         m |= {k: (k, "games") for k in ("pd_pg", "ball_pg")}
     return [long(s, "athlete", **m), long(s, "athlete", def_games=("games", "games"))]
+
+
+def run_share(season, current, p):
+    """Share of a defender's tackles, solo or assisted, made on runs instead of completed passes. Safeties sit well above corners."""
+    part = pl.read_parquet(college("participants", season, current), columns=["game_id", "play_id", "tackler_player_ids", "assisted_by_player_ids"])
+    t = part.select("game_id", "play_id", athlete=pl.concat_str(
+        [pl.col("tackler_player_ids").fill_null(""), pl.col("assisted_by_player_ids").fill_null("")], separator=" ").str.extract_all(r"\d+")
+    ).explode("athlete").drop_nulls().with_columns(pl.col("athlete").cast(pl.Int64))
+    t = t.join(p.filter(pl.col("rush") | pl.col("completion")).select("game_id", "play_id", "rush"), on=["game_id", "play_id"])
+    g = t.group_by("athlete").agg(share=b("rush").mean(), tackles=pl.len())
+    return long(g, "athlete", run_share=("share", "tackles"))
 
 
 def team_line(p, season):
