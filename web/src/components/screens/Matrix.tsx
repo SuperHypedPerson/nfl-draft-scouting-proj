@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFile, useStore } from "@/lib/data";
-import { fill, TIP } from "@/lib/format";
+import { fill, isSpecialist, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Matrix as Data, Pos } from "@/lib/types";
 import { Loading, Page, PosPicker, Problem, Score, Tip } from "../ui";
@@ -42,7 +42,7 @@ export function Matrix() {
             </tbody>
           </table>
         </div>
-      ) : <p className="mt-4 rounded-lg border border-line bg-card p-6 text-muted">No {pos} is in the top 50.</p>}
+      ) : <p className="mt-4 rounded-lg border border-line bg-card p-6 text-muted">No {pos} is in the top 50.{pos && isSpecialist(pos) && " Kickers and punters go late or undrafted, so look for them under each team's last picks."}</p>}
     </Page>
   );
 }

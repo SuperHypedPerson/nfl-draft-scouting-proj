@@ -46,7 +46,7 @@ export function Board() {
       intro={
         pure
           ? "Ranked on grade alone, so a safety and a quarterback with the same grade are level."
-          : "Ranked on grade and how much the position is worth, with less faith in grades that rest on thin data."
+          : "Ranked on grade and how much the position is worth, with less faith in grades that rest on thin data. Kickers and punters are placed by their chance of being drafted."
       }
       aside={
         <div className="flex w-full justify-between gap-3 md:w-auto">

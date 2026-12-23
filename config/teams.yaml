@@ -1,7 +1,7 @@
-version: "2026.12-1"
+version: "2026.12-2"
 need_weights: {quality: 35, contract: 25, depth: 15, age: 15, investment: 10}
 target_weights: {need: 0.35, match: 0.25, grade: 0.25, value: 0.15}
 availability: {sigma: 0.30, thin_sigma: 0.60, min_mocks: 10, mock_half_life_days: 21}
 # Typical number of starters, and the age at which play usually starts to fall.
-starters: {QB: 1, RB: 1, WR: 3, TE: 1, OT: 2, IOL: 3, EDGE: 2, IDL: 2, LB: 2, CB: 3, S: 2}
-decline_age: {QB: 36, RB: 27, WR: 30, TE: 31, OT: 32, IOL: 32, EDGE: 31, IDL: 31, LB: 30, CB: 30, S: 31}
+starters: {QB: 1, RB: 1, WR: 3, TE: 1, OT: 2, IOL: 3, EDGE: 2, IDL: 2, LB: 2, CB: 3, S: 2, K: 1, P: 1}
+decline_age: {QB: 36, RB: 27, WR: 30, TE: 31, OT: 32, IOL: 32, EDGE: 31, IDL: 31, LB: 30, CB: 30, S: 31, K: 40, P: 40}

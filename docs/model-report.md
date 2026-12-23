@@ -26,4 +26,26 @@ What this means:
 - Where the score has little record of being right, the board pulls grades toward 50 (the trust column). The grade itself is not changed.
 - Samples are small. A position with 31 players can move a lot from one class to the next.
 - Percentiles compare players with every class since 2019, later ones included. Outcomes are never shared across years.
-- 2003 of 2060 drafted players since 2019 were matched to their college seasons. Most of the rest played below the FBS level.
+- 2034 of 2060 drafted players since 2019 were matched to their college seasons. Most of the rest played below the FBS level.
+
+## Kickers and punters
+
+Few are drafted, so they get a different test: every FBS kicker or punter who could have entered each draft since 2019, including the ones who stayed in school. Each year is predicted from the other years. The percentiles and the choice of weights did use all years, so read these numbers as slightly generous.
+
+| | Kickers | Punters |
+|---|---|---|
+| Drafted in the last 12 drafts | 22 | 24 |
+| Of those, in rounds 1 to 3 | 2 | 0 |
+| Median pick | 184 | 191 |
+| Current NFL regulars who went undrafted | 17 of 32 | 14 of 32 |
+| Players tested | 612 | 579 |
+| Drafted: actual, predicted | 13, 13.0 | 14, 14.1 |
+| Picks out who is drafted (0.50 is a coin flip) | 0.91 | 0.92 |
+| Reached an NFL game: actual, predicted | 38, 38.3 | 32, 32.1 |
+| Picks out who reaches the NFL | 0.86 | 0.93 |
+| Of those who got in, picks out who lasted 32 games | 0.66 (8 of 22 lasted) | 0.31 (18 of 22 lasted) |
+
+- The grade is good at saying who gets a chance. It has shown nothing reliable about who keeps the job, and that sample is tiny.
+- A college kicker's accuracy hardly repeats from one year to the next once distance is accounted for (correlation about 0.1, measured in December 2026 on 2014 to 2026). Touchback rate does (about 0.7), and so does punt distance (about 0.4). Accuracy is therefore steadied hard for small samples.
+- How often a punter's kicks are returned said nothing about who reaches the NFL, so it only shapes his archetype.
+- Wind, altitude, domes, snaps and holds are not adjusted for.

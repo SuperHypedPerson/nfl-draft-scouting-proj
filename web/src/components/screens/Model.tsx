@@ -41,7 +41,7 @@ export function Model() {
                 {rows.map((r) => (
                   <tr key={r.pos} className="h-11 border-t border-line">
                     <td className="pr-4"><span className="flex items-center gap-2"><PosBadge pos={r.pos as Pos} /><span className="hidden sm:inline">{POS_NAME[r.pos as Pos]}</span></span></td>
-                    <td>{r.n}</td><td>{r.starters}</td><td className="font-semibold">{two(r["Weighted score"])}</td><td>{two(r["Draft slot"])}</td><td>{Math.round(100 * meta.trust[r.pos as Pos])}%</td>
+                    <td>{r.n}</td><td>{r.starters}</td><td className="font-semibold">{two(r["Weighted score"])}</td><td>{two(r["Draft slot"])}</td><td>{Math.round(100 * meta.trust[r.pos as Pos]!)}%</td>
                   </tr>
                 ))}
               </tbody>
@@ -49,12 +49,33 @@ export function Model() {
           </div>
           <p className="mt-3">NFL teams, who see film, medicals and workouts, still beat this grade. It is most useful at quarterback, running back and linebacker. At safety and corner it has been close to a coin flip.</p>
         </Card>
+        <Card className="lg:col-span-2" title="Kickers and punters" note="About half of the NFL's kickers and punters were never drafted, so they are graded and placed differently.">
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>Every kick is judged against what an average college kicker or punter did from the same spot. A grade of 80 means better than 80% of those who reached the NFL since 2019, drafted or not.</li>
+            <li>The board places them by their chance of being drafted. Anyone unlikely to be picked sits past the last pick, however good his grade.</li>
+            <li>Tested on every college kicker and punter since 2019, the grade is good at saying who gets a chance. It says little about who keeps the job, and accuracy on field goals hardly repeats from one college season to the next.</li>
+          </ul>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-muted">{["Position", "Drafted in 12 years", "Usual pick", "NFL regulars undrafted", "College players tested", "Finds who is drafted", "Finds who reaches the NFL"].map((h) => <th key={h} scope="col" className="pr-4 pb-2 font-medium">{h}</th>)}</tr></thead>
+              <tbody>
+                {meta.specialists.map((r) => (
+                  <tr key={r.pos} className="h-11 border-t border-line">
+                    <td className="pr-4"><span className="flex items-center gap-2"><PosBadge pos={r.pos} /><span className="hidden sm:inline">{POS_NAME[r.pos]}</span></span></td>
+                    <td>{r.picked}</td><td>{r.median_pick}</td><td>{r.regulars_undrafted} of {r.regulars}</td><td>{r.n}</td><td className="font-semibold">{two(r.drafted_auc)}</td><td className="font-semibold">{two(r.nfl_auc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted">0.50 is a coin flip and 1.00 is perfect. This test covers all of college football, so it is easier than the one above and the two should not be compared.</p>
+        </Card>
         <Card title="What free data cannot see">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Blocks won, separation, coverage, contested catches, drops and missed tackles need film.</li>
             <li>Arm length, hand size and all testing arrive at the combine in March {meta.draft_year}.</li>
             <li>Linemen are judged mostly on results of the whole line. These are the weakest grades here.</li>
-            <li>Kickers, punters and long snappers are not ranked.</li>
+            <li>Hang time, holds, snaps, wind and altitude are not in the kicker and punter grades. Long snappers are not ranked.</li>
           </ul>
         </Card>
         <Card title="Mock drafts used">

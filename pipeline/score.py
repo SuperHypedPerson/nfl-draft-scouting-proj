@@ -19,7 +19,15 @@ SAMPLE = {  # metric -> (steadying constant key, minimum sample to count as a re
     **{m: ("carries", 60) for m in ("epa_rush", "success", "explosive", "after_line", "open_yards", "workload")},
     **{m: ("team_throws", 120) for m in ("rypta", "team_share")},
     **{m: ("catches", 15) for m in ("fd_td", "ypr", "big_catch", "yac", "behind_line")},
+    **{m: ("field_goals", 8) for m in ("fg_over", "fg_pct")},
+    "fg_long": ("long_field_goals", 4), "fg_short": ("field_goals", 6), "touchback": ("kickoffs", 25), "xp_pct": ("extra_points", 15),
+    **{m: ("punts", 25) for m in ("net_over", "gross_over", "returns", "return_rate", "net_avg", "gross_avg")},
+    **{m: ("short_punts", 10) for m in ("pin", "punt_tb")},
 }
+# Kicks are already measured against the average from the same spot, and the opponent has little say in them.
+ADJUSTED |= {"fg_over", "fg_pct", "fg_long", "fg_short", "touchback", "xp_pct", "net_over", "gross_over", "returns", "return_rate",
+             "net_avg", "gross_avg", "pin", "punt_tb"}
+CAREER = {"QB": "career_db", "K": "career_fg", "P": "career_punts"}
 GAMES = ("games", 5)
 ATHLETIC = {"athletic", "speed", "burst", "bend"}
 
@@ -76,7 +84,7 @@ class Scorer:
             if aid in people:
                 # Rounded so that ties stay ties however the rows were summed.
                 self.values[aid, metric][season] = (round(value, 9) if value is not None else value, n)
-        self.low = {(pos, m["id"]) for pos, ms in positions.items() for m in ms if m.get("low")}
+        self.low = {(pos, m["id"]) for pos, ms in positions.items() for m in ms if m.get("low")} | {("P", "returns"), ("P", "return_rate")}
         self.regulars = self._regulars()
 
     def _wanted(self, pos):
@@ -85,7 +93,7 @@ class Scorer:
         for a in self.archetypes[pos].values():
             for t in a["traits"]:
                 ids |= {t[0], *t[3:]}
-        return ids - {"size", "youth", "starts", "career_db", "breakout"}
+        return ids - {"size", "youth", "starts", "breakout", *CAREER.values()}
 
     def _regulars(self):
         """Mean and spread of each metric among each season's regulars at a position."""
@@ -123,8 +131,8 @@ class Scorer:
         out = {m: self.z(aid, pos, m, through, sos) for m in self._wanted(pos)}
         out["youth"] = through - p["hs_year"] + 1
         out["height"], out["weight"] = p["height"], p["weight"]
-        if pos == "QB":
-            out["career_db"] = sum(v for y, (v, _) in self.values.get((aid, "career_db"), {}).items() if y <= through) or None
+        if pos in CAREER:
+            out[CAREER[pos]] = sum(v for y, (v, _) in self.values.get((aid, CAREER[pos]), {}).items() if y <= through) or None
         if pos in ("WR", "TE"):
             bar = 0.20 if pos == "WR" else 0.15
             ys = [y for y, (v, n) in self.values.get((aid, "yards_share"), {}).items() if v >= bar and n >= 120 and y <= through]

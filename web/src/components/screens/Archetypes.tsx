@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/data";
-import { mark, metricLabel, POS_NAME } from "@/lib/format";
+import { mark, metricLabel, peers, POS_NAME } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Pos } from "@/lib/types";
 import { Card, Page, PlayerLink, PosPicker, Score, Tip } from "../ui";
@@ -27,7 +27,7 @@ export function Archetypes({ pos }: { pos: Pos }) {
                   <li key={m} className="grid grid-cols-[minmax(0,1fr)_110px_64px] items-center gap-2">
                     <span>{metricLabel(meta, pos, m)}{standIn && standIn !== m && <span className="block text-xs text-muted">or {metricLabel(meta, pos, standIn).toLowerCase()}</span>}</span>
                     <span className="h-2.5 rounded-r bg-track"><span className="block h-full rounded-r" style={{ width: `${target}%`, background: mark(pos) }} /></span>
-                    <Tip text={`His percentile among drafted players should reach ${target}.`}>top {100 - target}%</Tip>
+                    <Tip text={`His percentile among ${peers(pos)} should reach ${target}.`}>top {100 - target}%</Tip>
                   </li>
                 ))}
               </ul>

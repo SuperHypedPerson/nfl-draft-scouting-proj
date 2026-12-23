@@ -6,8 +6,8 @@ Checked on 22 December 2026 against the files themselves.
 
 | Source | Used for | Terms |
 |---|---|---|
-| [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) releases | College plays, box scores, rosters, starts, recruiting, team ratings, 2014 to 2026 | CC BY 4.0. Its data starts with ESPN, whose own terms still apply, so check them before any commercial use |
-| [nflverse](https://github.com/nflverse/nflverse-data) releases | Combine, draft, snaps, player stats, contracts, schedules | CC BY 4.0 |
+| [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) releases | College plays (field goals, punts and kickoffs included), box scores, rosters, starts, recruiting, team ratings, 2014 to 2026 | CC BY 4.0. Its data starts with ESPN, whose own terms still apply, so check them before any commercial use |
+| [nflverse](https://github.com/nflverse/nflverse-data) releases | Combine, draft, snaps, player stats, contracts, schedules, and NFL kicks and punts | CC BY 4.0 |
 | `data/mock_picks.csv` | Expected draft position | Ten public mock drafts, entered with links |
 | `data/status.csv` | Who declared or is returning | Entered with a link |
 | `data/pick_trades.csv` | Traded 2027 picks | Entered with links |
@@ -33,6 +33,7 @@ same ground with no key, so the app uses that instead. PFF and Sports Reference 
 | Exact spot on the line, or corner against safety, on many rosters | Uses mock drafts, older rosters, recruiting, then size. The profile says which |
 | Which blocker did what | Linemen get whole-line results at half credit. These are the weakest grades in the app |
 | Traded picks in rounds 5 to 7 | Reports conflict in places. Only trades with a clear chain are listed |
+| Kick hang time, holds, snaps, wind and altitude | Left out of kicker and punter grades. Hang time and holding wait for film |
 | Compensatory picks | Awarded in March, so later picks will shift by a few places |
 
 `Direct`, `proxy`, `combine` or `film` is marked for every metric in `config/positions.yaml`.

@@ -54,7 +54,7 @@ def add_combine(people, drafted, double, season):
             if have:
                 ath[name] = sum(have) / len(have)
         if len(pct) >= 4:
-            w = {d: 2 if d in double[pos] else 1 for d in pct}
+            w = {d: 2 if d in double.get(pos, ()) else 1 for d in pct}
             ath["athletic"] = sum(w[d] * pct[d] for d in pct) / sum(w.values())
         people[a]["athletic"] = ath
         people[a]["drills"] = {d: r[d] for d in DRILLS if r[d] is not None}

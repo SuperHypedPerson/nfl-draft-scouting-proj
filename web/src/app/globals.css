@@ -38,12 +38,14 @@
   --front: #6d28d9;
   --lb: #1d4ed8;
   --db: #0e7490;
+  --st: #80580c;
   --qb-m: light-dark(#b4235a, #e0487f);
   --skill-m: light-dark(#c2410c, #e0672f);
   --line-o-m: light-dark(#15803d, #2fa35a);
   --front-m: light-dark(#6d28d9, #9a6bf0);
   --lb-m: light-dark(#1d4ed8, #5583f0);
   --db-m: light-dark(#0e7490, #1e9db8);
+  --st-m: light-dark(#80580c, #c2922e);
 }
 :root[data-theme="light"] {
   color-scheme: light;

@@ -15,11 +15,11 @@ from .sources import FIRST_SEASON, ROOT, college, nfl
 ALIASES = {"oj frederique": "romanas frederique", "tae johnson": "brauntae johnson", "gideon lampron": "gideon espn lampron"}
 
 EXACT = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE", "OT": "OT", "G": "IOL", "C": "IOL", "OG": "IOL",
-         "NT": "IDL", "DT": "IDL", "EDGE": "EDGE", "CB": "CB", "S": "S"}
+         "NT": "IDL", "DT": "IDL", "EDGE": "EDGE", "CB": "CB", "S": "S", "PK": "K", "K": "K", "P": "P"}
 RECRUIT = {"OT": "OT", "IOL": "IOL", "Edge": "EDGE", "DL": "IDL", "CB": "CB", "S": "S", "LB": "LB"}
 NFL_POS = {"QB": "QB", "RB": "RB", "FB": "RB", "HB": "RB", "WR": "WR", "TE": "TE", "T": "OT", "OT": "OT", "G": "IOL",
            "C": "IOL", "OL": "IOL", "OG": "IOL", "DE": "EDGE", "OLB": "EDGE", "EDGE": "EDGE", "DT": "IDL", "NT": "IDL",
-           "DL": "IDL", "ILB": "LB", "MLB": "LB", "LB": "LB", "CB": "CB", "S": "S", "SS": "S", "FS": "S", "SAF": "S"}
+           "DL": "IDL", "ILB": "LB", "MLB": "LB", "LB": "LB", "CB": "CB", "S": "S", "SS": "S", "FS": "S", "SAF": "S", "K": "K", "P": "P"}
 NGS_POS = {"EDGE": "EDGE", "INTERIOR_LINE": "IDL", "CB": "CB", "SLOT_CB": "CB", "CORNERBACK": "CB", "SAFETY": "S",
            "HIGH_SAFETY": "S", "MLB": "LB", "OFF_BALL_LB": "LB", "T": "OT", "LT": "OT", "RT": "OT", "G": "IOL", "LG": "IOL",
            "RG": "IOL", "C": "IOL", "QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "SLOT_WR": "WR", "TE": "TE"}
@@ -27,6 +27,8 @@ NGS_POS = {"EDGE": "EDGE", "INTERIOR_LINE": "IDL", "CB": "CB", "SLOT_CB": "CB", 
 
 def nfl_position(ngs, listed):
     """Next Gen Stats alignment first, because rosters call edge rushers DE, OLB and LB."""
+    if listed in ("K", "P"):  # tracking data sometimes files these under another position
+        return listed
     return NGS_POS.get(ngs) or NFL_POS.get(listed)
 
 
@@ -151,6 +153,8 @@ def match_names(rows, people, season):
 
 
 def draft_window(p, season):
-    """Three years out of high school to enter; the default last year is five years out."""
-    earliest = p["hs_year"] + 3
+    """Three years out of high school to enter; the default last year is five years out.
+
+    Kickers and punters almost always use four years: of those who reached the NFL since 2019, about 1 in 20 left sooner."""
+    earliest = p["hs_year"] + (4 if p.get("pos") in ("K", "P") else 3)
     return max(earliest, season + 1), max(p["hs_year"] + 5, season + 1)

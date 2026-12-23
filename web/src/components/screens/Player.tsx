@@ -2,7 +2,7 @@
 
 import { FilmRoom } from "@/components/film/FilmRoom";
 import { useFile, useSaved, useStore } from "@/lib/data";
-import { fill, mark, metricLabel, ordinal, pct, POS_NAME, rankText, rawValue, size, TIP } from "@/lib/format";
+import { fill, isSpecialist, mark, metricLabel, ordinal, pct, peers, POS_NAME, rankText, rawValue, size, TIP } from "@/lib/format";
 import { link } from "@/lib/route";
 import type { Metric, Profile } from "@/lib/types";
 import { Trend } from "../Charts";
@@ -33,6 +33,8 @@ function Sheet({ p }: { p: Profile }) {
   ];
   if (p.starter_chance != null) facts.push(["Starter chance", pct(p.starter_chance), "Chance he becomes an NFL starter, from a simple model trained on past drafted players. It assumes he is drafted."]);
 
+  if (p.draft_chance != null && !future) facts.push(["Draft chance", pct(p.draft_chance), TIP.draftChance], ["NFL chance", pct(p.nfl_chance!), TIP.nflChance]);
+
   return (
     <article>
       <header className="-mx-4 -mt-2 mb-6 px-4 py-6 text-white sm:-mx-8 sm:px-8 xl:mx-0 xl:mt-0 xl:rounded-lg" style={{ background: fill(p.pos) }}>
@@ -50,7 +52,7 @@ function Sheet({ p }: { p: Profile }) {
             <div className="flex items-center gap-4">
               <Score value={p.grade} big />
               <div className="text-sm">
-                <p className="font-semibold"><Tip text={TIP.grade}>{future ? "Projected grade" : "Grade"}</Tip></p>
+                <p className="font-semibold"><Tip text={isSpecialist(p.pos) ? TIP.special : TIP.grade}>{future ? "Projected grade" : "Grade"}</Tip></p>
                 {p.lo != null && <p className="text-muted">Likely {Math.round(p.lo)} to {Math.round(p.hi!)}</p>}
               </div>
             </div>
@@ -115,7 +117,7 @@ function Breakdown({ p }: { p: Profile }) {
   const latest = p.stats.at(-1);
   const why = (m: Metric) => `${m.tip}${m.kind === "proxy" && m.ideal ? `\nStands in for ${m.ideal.toLowerCase()}, which free data lacks, so it counts half.` : ""}`;
   return (
-    <Card title="What the grade is made of" note={`Bars are percentiles against drafted ${POS_NAME[p.pos].toLowerCase()}s since 2019, or this season's regulars where the tip says so.`}>
+    <Card title="What the grade is made of" note={`Bars are percentiles against ${peers(p.pos)} since 2019${isSpecialist(p.pos) ? "" : ", or this season's regulars where the tip says so"}.`}>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted">
@@ -152,7 +154,7 @@ function Breakdown({ p }: { p: Profile }) {
         </div>
       )}
       <p className="mt-3 text-sm text-muted">
-        Weighted average {p.raw_score?.toFixed(1) ?? "–"}, then compared with drafted players graded the same way.{" "}
+        Weighted average {p.raw_score?.toFixed(1) ?? "–"}, then compared with {isSpecialist(p.pos) ? "those" : "drafted"} players graded the same way.{" "}
         <a className="underline" href={link("lab", p.pos)}>Change the weights</a>
       </p>
       {p.stats.length > 1 && (
@@ -203,15 +205,15 @@ function Fits({ p }: { p: Profile }) {
 function Similar({ p }: { p: Profile }) {
   if (!p.similar.length) return null;
   return (
-    <Card title="Drafted players with similar numbers" note="Matched on the same percentiles at the time each was drafted.">
+    <Card title={isSpecialist(p.pos) ? "NFL players with similar numbers" : "Drafted players with similar numbers"} note={`Matched on the same percentiles ${isSpecialist(p.pos) ? "when each left college" : "at the time each was drafted"}.`}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-xs text-muted">{["Player", "Drafted", "Since then", "Similarity"].map((h) => <th key={h} scope="col" className="pr-3 pb-2 font-medium last:pr-0 last:text-right">{h}</th>)}</tr></thead>
+          <thead><tr className="text-left text-xs text-muted">{["Player", isSpecialist(p.pos) ? "Entered" : "Drafted", "Since then", "Similarity"].map((h) => <th key={h} scope="col" className="pr-3 pb-2 font-medium last:pr-0 last:text-right">{h}</th>)}</tr></thead>
           <tbody>
             {p.similar.map((s) => (
               <tr key={s.name + s.season} className="border-t border-line">
                 <td className="py-2 pr-3"><b className="font-semibold">{s.name}</b><span className="block text-xs text-muted">{s.school}</span></td>
-                <td className="pr-3">{s.season}, pick {s.pick}<span className="block text-xs text-muted">{s.team}</span></td>
+                <td className="pr-3">{s.season}, {s.pick ? `pick ${s.pick}` : "undrafted"}<span className="block text-xs text-muted">{s.team}</span></td>
                 <td className="pr-3">{s.outcome}</td>
                 <td className="text-right font-semibold">{s.similarity}</td>
               </tr>
@@ -234,7 +236,7 @@ function Measurements({ p }: { p: Profile }) {
           <div key={id} className="col-span-2 flex justify-between"><dt className="text-muted">{label}</dt><dd className="font-semibold">{p.drills[id] != null ? `${p.drills[id]}${unit}` : "Did not test"}</dd></div>
         ))}
       </dl>
-      {!tested && <p className="mt-3 text-sm text-muted">Arm length, hand size, the 40 and jumps come from the combine in March.</p>}
+      {!tested && !isSpecialist(p.pos) && <p className="mt-3 text-sm text-muted">Arm length, hand size, the 40 and jumps come from the combine in March.</p>}
       <h3 className="mt-4 text-sm font-semibold">Career</h3>
       <ul className="mt-1 text-sm">
         {p.seasons.map((s) => <li key={s.season} className="flex justify-between border-t border-line py-1"><span>{s.season}, {s.school}</span><span className="text-muted">{s.games != null && `${s.games} games`}</span></li>)}

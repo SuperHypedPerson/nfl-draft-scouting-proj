@@ -4,7 +4,7 @@
 #       combine = measured at the combine or a pro day               (missing until then)
 #       film    = only film study can supply it                      (missing; never blended by default)
 # ref:  season  = no history exists, so compare with this season's regulars instead of drafted players
-version: "2026.12-1"
+version: "2026.12-2"
 positions:
   QB:
     - {id: cpoe, label: Completion rate over expected, w: 18, group: skill, kind: direct, tip: "Completions above what the throws' difficulty predicts. High is good."}
@@ -131,3 +131,21 @@ positions:
     - {id: tfl_share, label: Share of team tackles for loss, w: 5, group: skill, kind: direct, tip: "High is good."}
     - {id: size, label: Height and weight, w: 5, group: size, kind: proxy, ideal: "Height, weight, arm length", tip: "Compared with drafted players at his position. Arm length arrives at the combine."}
     - {id: youth, label: Youth, w: 5, group: experience, kind: proxy, low: true, ideal: Age, tip: "Years since high school. A longer bar means younger."}
+  # Kickers and punters are compared with every college specialist who reached the NFL since 2019, drafted or not.
+  # Weights lean toward what repeats from one college season to the next and has marked out NFL players (docs/model-report.md).
+  K:
+    - {id: fg_over, label: Field goals over expected, w: 28, group: skill, kind: direct, tip: "Makes above what an average college kicker hits from the same distances, per attempt. High is good."}
+    - {id: touchback, label: Kickoff touchback rate, w: 22, group: skill, kind: direct, tip: "Share of his kickoffs that are not returned because they reach the end zone. The clearest free sign of leg strength. High is good."}
+    - {id: fg_long, label: Long field goals over expected, w: 14, group: skill, kind: direct, tip: "The same comparison from 45 yards and out. Few attempts, so it moves slowly. High is good."}
+    - {id: xp_pct, label: Extra points, w: 8, group: skill, kind: direct, tip: "Share made. High is good."}
+    - {id: career_fg, label: Career field goal tries, w: 8, group: experience, kind: direct, tip: "How much he has kicked. High is good."}
+    - {id: kick_hang, label: Kickoff hang time and placement, w: 10, group: skill, kind: film, tip: "Film only. NFL kickoff rules reward a ball that lands in play."}
+    - {id: get_off, label: Kick speed and lift, w: 10, group: skill, kind: film, tip: "Film only. How fast the ball is away and how high it leaves, which decides blocks."}
+  P:
+    - {id: net_over, label: Net yards over expected, w: 32, group: skill, kind: direct, tip: "Punt yards minus returns and touchbacks, above what an average college punter nets from the same spot. High is good."}
+    - {id: gross_over, label: Distance over expected, w: 16, group: skill, kind: direct, tip: "Yards in the air and on the roll before any return, above average from the same spot. High is good."}
+    - {id: pin, label: Pinned inside the 20, w: 14, group: skill, kind: direct, tip: "How much more often than average he pins a team inside its 20 when he has 65 yards or less to work with. High is good."}
+    - {id: punt_tb, label: Touchback avoidance, w: 6, group: skill, kind: direct, low: true, tip: "Punts into the end zone from the same range. A longer bar means fewer."}
+    - {id: career_punts, label: Career punts, w: 8, group: experience, kind: direct, tip: "How much he has punted. High is good."}
+    - {id: hang_time, label: Hang time, w: 14, group: skill, kind: film, tip: "Film only. Hang time decides how many punts can be returned at all."}
+    - {id: holding, label: Holding for kicks, w: 10, group: skill, kind: film, tip: "Film only. Nearly every NFL punter also holds for the kicker."}
