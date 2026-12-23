@@ -2,7 +2,8 @@ import csv
 
 import pytest
 
-from pipeline.players import draft_window, norm
+from pipeline.line import regular
+from pipeline.players import add_positions, draft_window, norm, tackle_shares
 from pipeline.score import archetype_fits, percentile, raw_score
 from pipeline.sources import ROOT, config
 from pipeline.teams import TEAMS, available, label, ledger, target_score
@@ -16,6 +17,66 @@ AVAIL = config("scoring")["availability"]
 @pytest.mark.parametrize("pos", POS)
 def test_weights_total_100(pos):
     assert sum(m["w"] for m in POS[pos]) == 100
+
+
+@pytest.mark.parametrize("group", ["trial", "replaced"])
+def test_side_model_weights_total_100(group):
+    assert all(sum(m["w"] for m in ms) == 100 for ms in config("compare")[group].values())
+
+
+OT = POS["OT"]
+FULL = AVAIL | {"combine": 1.0}
+
+
+def test_honors_keep_a_fifth_before_and_after_the_combine():
+    pcts = {"honors": 95, "youth": 50, "weight": 50}
+    for after in (False, True):
+        assert raw_score(OT, pcts, FULL, 50, after)[0] == pytest.approx(59)
+
+
+def test_a_gap_counts_as_average_and_lowers_coverage():
+    full = {"honors": 45, "youth": 80, "weight": 80, "bend": 50, "speed": 80, "burst": 80}
+    skipped = {k: v for k, v in full.items() if k != "bend"}
+    assert raw_score(OT, skipped, FULL, 50, True)[0] == pytest.approx(raw_score(OT, full, FULL, 50, True)[0])
+    assert raw_score(OT, skipped, FULL, 50, True)[1] == pytest.approx(0.77)
+    # Before the combine youth and weight share the other four fifths, whatever he later runs.
+    assert raw_score(OT, full, FULL, 50, False)[0] == pytest.approx(0.2 * 45 + 0.8 * 80)
+
+
+def person(listed, weight, **more):
+    return {"years": {2026: {"position_abbreviation": listed}}, "last_season": 2026, "height": 76, "weight": weight} | more
+
+
+def test_position_labels():
+    people = {1: person("DB", 210), 2: person("DB", 185), 3: person("DB", 197), 4: person("DB", 210), 5: person("CB", 215),
+              6: person("OL", 310, recruit_pos="OT"), 7: person("OL", 310, recruit_pos="OT"), 8: person("DB", 185)}
+    tackles = {1: (0.6, 60), 2: (0.35, 60), 3: (0.5, 60), 4: (0.6, 10), 5: (0.7, 60), 8: (0.35, 60)}
+    hand = {7: {"position": "IOL", "also": ""}, 8: {"position": "S", "also": "CB"}}
+    add_positions(people, {}, {}, hand, tackles, config("scoring")["secondary"])
+    got = {a: (p["pos"], p["pos_alt"], p["pos_source"], p["pos_confidence"]) for a, p in people.items()}
+    assert got[1] == ("S", None, "play", "high") and got[2] == ("CB", None, "play", "high")
+    assert got[3][1:] == ("CB" if got[3][0] == "S" else "S", "play", "low")
+    assert got[4] == ("S", "CB", "size estimate", "low")  # too few tackles for the rule
+    assert got[5] == ("CB", None, "roster", "high")  # a clear roster label wins over the rule
+    assert got[6] == ("OT", "IOL", "recruiting", "low")
+    assert got[7] == ("IOL", None, "hand", "high") and got[8] == ("S", "CB", "hand", "low")
+
+
+def test_tackle_share_is_weighted_by_tackles():
+    assert tackle_shares([(1, 0.5, 10), (1, 0.8, 30)]) == {1: (pytest.approx(0.725), 40)}
+
+
+def test_only_regular_linemen_are_graded():
+    rule = config("scoring")["linemen"]
+    assert regular({2025: (0, 5), 2026: (11, 11)}, rule) and regular({2026: (0, 2)}, rule) and regular({}, rule)
+    assert not regular({2025: (2, 5), 2026: (0, 11)}, rule)
+
+
+def test_hand_kept_grade_files_have_sources():
+    for r in csv.DictReader(open(ROOT / "data" / "honors.csv", newline="")):
+        assert 2015 <= int(r["season"]) <= 2026 and r["player"] and r["school"] and r["source"].startswith("https://"), r
+    for r in csv.DictReader(open(ROOT / "data" / "positions.csv", newline="")):
+        assert r["position"] in POS and (not r["also"] or r["also"] in POS) and r["source"].startswith("https://"), r
 
 
 # The made-up receiver from the spec

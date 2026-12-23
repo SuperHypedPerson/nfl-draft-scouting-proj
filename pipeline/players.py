@@ -4,6 +4,7 @@ The player id everywhere is the ESPN college athlete id. It stays the same when 
 ESPN keeps it when he reaches the NFL, which is how past prospects are matched to their careers.
 """
 import csv
+import math
 import re
 import unicodedata
 
@@ -88,8 +89,41 @@ def add_recruiting(people, season):
             p.update(recruit_grade=r["grade"], recruit_pos=RECRUIT.get(r["position"]), hs_year=r["season"], stars=r["stars"])
 
 
-def add_positions(people, drafted_pos, listed_pos):
+def add_honors(people, rows):
+    """First-team All-America linemen. Every row has to match a lineman on that school's roster that season."""
+    index = {}
+    for a, p in people.items():
+        for y, r in p["years"].items():
+            if r["position_abbreviation"] in ("OL", "OT", "G", "C", "OG", "-"):
+                index.setdefault((y, norm(r["full_name"]), school_key(r["team_location"])), []).append(a)
+    misses = []
+    for r in rows:
+        hits = index.get((int(r["season"]), norm(r["player"]), school_key(r["school"])), [])
+        for a in hits:  # a few players are on a roster file twice, under two ids
+            people[a].setdefault("honors", []).append(int(r["season"]))
+        if not hits:
+            misses.append(f'{r["season"]} {r["player"]}')
+    return misses
+
+
+def tackle_shares(rows):
+    """Career tackles and the share of them on runs. rows: (athlete, share, tackles) by season."""
+    runs, total = {}, {}
+    for a, share, n in rows:
+        runs[a], total[a] = runs.get(a, 0) + share * n, total.get(a, 0) + n
+    return {a: (runs[a] / total[a], total[a]) for a in total}
+
+
+def safety_chance(weight, share, rule):
+    return 1 / (1 + math.exp(-(rule["intercept"] + rule["weight_lb"] * weight + rule["run_share"] * share)))
+
+
+def add_positions(people, drafted_pos, listed_pos, by_hand, tackles, rule):
+    """Sets pos, where it came from, and for linemen and defensive backs a second position when the first is unsure."""
+    other = {"OT": "IOL", "IOL": "OT", "CB": "S", "S": "CB"}
     for aid, p in people.items():
+        p["pos_listed"] = p["years"][p["last_season"]]["position_abbreviation"]
+        p["pos_alt"] = None
         specific = [EXACT[r["position_abbreviation"]] for _, r in sorted(p["years"].items())
                     if r["position_abbreviation"] in EXACT]
         listed = p["years"][p["last_season"]]["position_abbreviation"]
@@ -98,22 +132,33 @@ def add_positions(people, drafted_pos, listed_pos):
         rec = p.get("recruit_pos")
         if aid in drafted_pos:
             p["pos"], p["pos_source"] = drafted_pos[aid], "nfl"
+        elif aid in by_hand:
+            p["pos"], p["pos_source"] = by_hand[aid]["position"], "hand"
+            p["pos_alt"] = by_hand[aid]["also"] or None
         elif aid in listed_pos:
             p["pos"], p["pos_source"] = listed_pos[aid], "mock drafts"
         elif listed in EXACT:
             p["pos"], p["pos_source"] = EXACT[listed], "roster"
+        elif listed == "DB" and p["weight"] and tackles.get(aid, (0, 0))[1] >= rule["min_tackles"]:
+            chance = safety_chance(p["weight"], tackles[aid][0], rule)
+            p["pos"], p["pos_source"] = "S" if chance >= 0.5 else "CB", "play"
+            p["pos_alt"] = other[p["pos"]] if rule["corner"] <= chance < rule["safety"] else None
         elif family and specific and specific[-1] in family:
             p["pos"], p["pos_source"] = specific[-1], "roster"
         elif family and listed != "LB" and rec in family:
             p["pos"], p["pos_source"] = rec, "recruiting"
         else:
             p["pos"], p["pos_source"] = guess, "roster" if listed == "LB" else "size estimate"
+        unsure = p["pos"] in other and (p["pos_source"] in ("recruiting", "size estimate") or (listed == "DB" and p["pos_source"] == "roster"))
+        if unsure:
+            p["pos_alt"] = other[p["pos"]]
+        p["pos_confidence"] = "low" if p["pos_alt"] or p["pos_source"] == "size estimate" else "high"
 
 
-def drafted(people, draft_year):
+def drafted(people, draft_year, first=2016):
     """Match drafted players to college ids. Returns {athlete id: draft row}."""
     ids = nfl("players").select("gsis_id", "espn_id", "ngs_position", roster_pos="position").drop_nulls("gsis_id").unique("gsis_id", keep="first", maintain_order=True)
-    d = nfl("draft_picks").filter(pl.col("season").is_between(2019, draft_year - 1)).join(ids, on="gsis_id", how="left")
+    d = nfl("draft_picks").filter(pl.col("season").is_between(first, draft_year - 1)).join(ids, on="gsis_id", how="left")
     by_name = {}
     for aid, p in people.items():
         by_name.setdefault((norm(p["name"]), p["last_season"] + 1), []).append(aid)
@@ -132,18 +177,21 @@ def drafted(people, draft_year):
     return out, missed, d.height
 
 
+def school_key(s):
+    return re.sub(r"[^a-z]", "", s.lower()).replace("miamifl", "miami")
+
+
 def match_names(rows, people, season):
     """Match hand-entered names to current players by name and school. Returns {row index: id} and the misses."""
     index = {}
     for aid, p in people.items():
         if p["last_season"] == season:
             index.setdefault(norm(p["name"]), []).append(aid)
-    school = lambda s: re.sub(r"[^a-z]", "", s.lower()).replace("miamifl", "miami")
     hits, misses = {}, []
     for i, r in enumerate(rows):
         name = norm(r["player"])
         c = index.get(ALIASES.get(name, name), [])
-        exact = [a for a in c if school(people[a]["school"]) == school(r["school"])]
+        exact = [a for a in c if school_key(people[a]["school"]) == school_key(r["school"])]
         found = exact if len(exact) == 1 else c if len(c) == 1 and not r["school"] else []
         if found:
             hits[i] = found[0]

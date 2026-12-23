@@ -53,15 +53,16 @@ export function Position({ pos }: { pos: Pos }) {
   const [year, setYear] = useState(String(meta.draft_year));
   const metrics = meta.positions[pos] ?? [];
   const usable = metrics.filter((m) => m.kind === "direct" || m.kind === "proxy").sort((a, b) => b.w - a.w);
-  const [x, setX] = useState(usable[0]?.id);
-  const [y, setY] = useState(usable[1]?.id);
+  const spread = usable.filter((m) => m.group !== "honors"); // yes or no, so it has nothing to plot
+  const [x, setX] = useState(spread[0]?.id);
+  const [y, setY] = useState(spread[1]?.id);
   if (!POSITIONS.includes(pos)) return <p>There is no position by that name. <a className="underline" href={link("positions")}>See all positions</a></p>;
 
   const record = meta.specialists.find((r) => r.pos === pos);
   const rows = players.filter((p) => p.pos === pos && String(p.draft_year) === year);
   const name = (id: string) => metrics.find((m) => m.id === id)!.label;
   const dots = rows.filter((p) => p.pcts[x] != null && p.pcts[y] != null).slice(0, 80).map((p) => ({ id: p.id, name: p.name, pos, x: p.pcts[x], y: p.pcts[y] }));
-  const options = usable.map((m): [string, string] => [m.id, m.label]);
+  const options = spread.map((m): [string, string] => [m.id, m.label]);
   const years = [...new Set(players.map((p) => String(p.draft_year)))];
 
   return (
@@ -105,7 +106,7 @@ export function Position({ pos }: { pos: Pos }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted">Hatched bars wait for film{isSpecialist(pos) ? ". " : " or the combine. "}
+          <p className="mt-3 text-xs text-muted">Hatched bars wait for {isSpecialist(pos) ? "film" : metrics.some((m) => m.kind === "film") ? "film or the combine" : "the combine"}.{" "}
             {isSpecialist(pos) ? "The board places him by his chance of being drafted, not by position value." : <>Trust in this position's past grades: <Tip text={TIP.board}>{Math.round(100 * meta.trust[pos]!)}%</Tip>.</>}</p>
         </Card>
       </div>

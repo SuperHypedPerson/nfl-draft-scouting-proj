@@ -16,6 +16,27 @@ def starts(seasons, current):
     return dict(out)
 
 
+def lineups(seasons, current, full=20):
+    """{athlete: {season: (starts, his team's games with a recorded lineup)}}. Many games have no lineup, so a raw count misleads."""
+    out = defaultdict(dict)
+    for y in seasons:
+        g = pl.scan_parquet(college("game_rosters", y, current)).select("athlete_id", "team_id", "game_id", "starter").collect().with_columns(
+            pl.col("starter").fill_null(False))
+        known = g.group_by("team_id", "game_id").agg(n=pl.col("starter").sum()).filter(pl.col("n") >= full).select("team_id", "game_id")
+        games = dict(known.group_by("team_id").agg(pl.len()).iter_rows())
+        for a, t, n in g.group_by("athlete_id", "team_id").agg(pl.len()).select("athlete_id", "team_id", pl.lit(0)).iter_rows():
+            out[a][y] = (0, max(games.get(t, 0), out[a].get(y, (0, 0))[1]))
+        for a, n in g.join(known, on=["team_id", "game_id"]).filter("starter").group_by("athlete_id").agg(pl.col("game_id").n_unique()).iter_rows():
+            out[a][y] = (n, out[a][y][1])
+    return dict(out)
+
+
+def regular(seasons, rule):
+    """Did he start often enough to grade? Players whose teams never reported lineups get the benefit of the doubt."""
+    started, known = (sum(x) for x in zip(*seasons.values())) if seasons else (0, 0)
+    return known < rule["min_lineups"] or started >= rule["regular"] * known
+
+
 def line_features(people, team_line, penalties, seasons):
     """Give linemen their team's results, and count penalties per game for everyone."""
     team = {(r["team"], r["season"]): r for r in team_line.iter_rows(named=True)}

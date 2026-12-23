@@ -17,7 +17,22 @@ export function percentile(value: number, sorted: number[]) {
 
 export type Weights = Record<string, number>;
 
-export function rawScore(metrics: Metric[], weights: Weights, availability: Record<string, number>, pcts: Record<string, number | null | undefined>) {
+/**
+ * With `fill` (meta.fill[pos]) a missing input counts as that percentile. Combine rows then drop out, as they do in the
+ * pipeline before the combine, and a "fixed" row keeps its share of the whole.
+ */
+export function rawScore(metrics: Metric[], weights: Weights, availability: Record<string, number>, pcts: Record<string, number | null | undefined>, fill?: number) {
+  if (fill != null) {
+    const sum = (ms: Metric[], value: (m: Metric) => number) => ms.reduce((s, m) => s + (weights[m.id] ?? 0) * value(m), 0);
+    const points = (m: Metric) => pcts[m.id] ?? fill;
+    const use = metrics.filter((m) => m.kind === "combine" || availability[m.kind]);
+    const fixed = use.filter((m) => m.fixed);
+    const rest = use.filter((m) => !m.fixed && m.kind !== "combine");
+    const total = sum(use, () => 1);
+    const open = sum(rest, () => 1);
+    if (!open) return sum(fixed, () => 1) ? sum(fixed, points) / sum(fixed, () => 1) : null;
+    return sum(fixed, points) / total + ((1 - sum(fixed, () => 1) / total) * sum(rest, points)) / open;
+  }
   let num = 0;
   let den = 0;
   for (const m of metrics) {
@@ -35,8 +50,9 @@ export function gradeWith(raw: number, bar: number[]) {
   return clip(percentile(raw, bar) + (raw - 50) / 100, 1, 99.9);
 }
 
-/** Not for kickers and punters, whose place on the board comes from their draft chance. */
-export function boardValue(meta: Meta, p: Pick<BoardPlayer, "pos" | "coverage">, grade: number) {
+/** Not for kickers and punters, whose place on the board comes from their draft chance. An unsure position ranks on the lower of its two grades. */
+export function boardValue(meta: Meta, p: Pick<BoardPlayer, "pos" | "coverage" | "alt">, grade: number): number {
+  if (p.alt) return Math.min(boardValue(meta, { pos: p.pos, coverage: p.coverage }, grade), boardValue(meta, { pos: p.alt.pos, coverage: p.alt.coverage }, p.alt.grade));
   const trust = Math.min(meta.trust[p.pos]!, p.coverage / meta.full_coverage);
   return meta.board_value.grade * (50 + trust * (grade - 50)) + meta.board_value.position * meta.position_value[p.pos]!;
 }

@@ -1,4 +1,4 @@
-version: "2026.12-2"
+version: "2026.12-3"
 season: 2026
 draft_year: 2027
 availability: {direct: 1.0, proxy: 0.5}
@@ -34,7 +34,17 @@ specialists:
   no_reach_after: 185           # typical pick of a drafted specialist; from about here on, taking one is not a reach
   settled: {K: 40, P: 100}      # career kicks needed for medium confidence. High is never given
   listed: {now: 25, later: 10}  # how many of each to keep on the board for this class and later ones
-extra_labels: {return_rate: Punts returned, returns: Return yards allowed, size: Height and weight, big_catch: "Catches of 20+ yards per reception", ypr: Yards per reception, fd_td: First downs and touchdowns per catch, solo_share: Share of team solo tackles, blitz: Sacks and hurries per game}
+extra_labels: {athletic: Athletic composite, pass_block_win: Pass-block wins, true_pass_set: Wins on true pass sets, scheme_range: Zone and gap range, missed_tackle: Tackling reliability, alignment_range: Alignment range, tfl_share: Share of team tackles for loss, return_rate: Punts returned, returns: Return yards allowed, size: Height and weight, big_catch: "Catches of 20+ yards per reception", ypr: Yards per reception, fd_td: First downs and touchdowns per catch, solo_share: Share of team solo tackles, blitz: Sacks and hurries per game}
 # The board pulls a grade toward 50 when it rests on little data, or when past grades at the position said
 # little about NFL careers (docs/model-report.md). The grade itself is never changed.
 trust: {full_coverage: 0.60, prior_auc: 0.65, prior_n: 60, full_gain: 0.20, floor: 0.30}
+# Positions the roster leaves open. The numbers behind both rules are in docs/model-report.md and the spec.
+honors: {won: 95, none: 45}      # percentile given for a first-team All-America pick, and for none
+secondary:                     # cornerback or safety, for players listed only as DB: chance of safety = 1 / (1 + exp(-x))
+  intercept: -27.8
+  weight_lb: 0.112
+  run_share: 11.5              # share of his tackles made on running plays
+  min_tackles: 20
+  safety: 0.65                 # at or above: safety
+  corner: 0.35                 # below: cornerback. In between is unsure
+linemen: {min_lineups: 3, regular: 0.25}  # no grade below this share of starts, where at least this many lineups were recorded

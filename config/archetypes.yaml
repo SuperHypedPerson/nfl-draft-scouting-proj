@@ -1,6 +1,6 @@
 # Traits: [metric, target percentile, weight, stand-in]. A stand-in is used only while the real metric is
 # missing, and the app then marks the fit as an estimate. Traits with neither are left out of the fit.
-version: "2026.12-2"
+version: "2026.12-3"
 archetypes:
   QB:
     Field general: {means: "Wins with accuracy, ball security and experience.", like: Drew Brees, traits: [[cpoe, 85, 2], [int_rate, 75, 1], [career_db, 70, 1]]}
@@ -23,13 +23,13 @@ archetypes:
     Chain mover: {means: "Reliable target who converts.", like: Mark Andrews, traits: [[contested_catch, 80, 1, fd_td], [team_share, 75, 1], [size, 60, 1]]}
     Blocking specialist: {means: "Earns his snaps in the run game.", like: Marcedes Lewis, traits: [[run_block, 85, 2], [size, 75, 1]]}
   OT:
-    Pass-set technician: {means: "Protects the quarterback on an island.", like: David Bakhtiari, traits: [[pass_block_win, 85, 2, team_sack_rate], [true_pass_set, 80, 1, penalties]]}
-    Athletic zone tackle: {means: "Reaches and climbs in a zone run game.", like: Trent Williams, traits: [[athletic, 85, 1], [team_line_yards, 65, 1]]}
-    Road grader: {means: "Moves people in the run game.", like: Penei Sewell, traits: [[team_line_yards, 85, 2], [size, 80, 1]]}
+    Pass-set technician: {means: "Protects the quarterback on an island.", like: David Bakhtiari, traits: [[pass_block_win, 85, 2, bend], [true_pass_set, 80, 1, speed]]}
+    Athletic zone tackle: {means: "Reaches and climbs in a zone run game.", like: Trent Williams, traits: [[athletic, 85, 1], [bend, 75, 1]]}
+    Road grader: {means: "Moves people in the run game.", like: Penei Sewell, traits: [[burst, 75, 2], [weight, 80, 1]]}
   IOL:
-    Power mover: {means: "Displaces defenders at the point of attack.", like: Quenton Nelson, traits: [[team_line_yards, 85, 2], [size, 75, 1]]}
+    Power mover: {means: "Displaces defenders at the point of attack.", like: Quenton Nelson, traits: [[burst, 75, 2], [weight, 75, 1]]}
     Zone athlete: {means: "Wins with movement and range.", like: Jason Kelce, traits: [[athletic, 85, 1], [scheme_range, 70, 1]]}
-    Pocket anchor: {means: "Keeps the middle of the pocket firm.", like: Joe Thuney, traits: [[pass_block_win, 80, 1, penalties], [team_sack_rate, 80, 1]]}
+    Pocket anchor: {means: "Keeps the middle of the pocket firm.", like: Joe Thuney, traits: [[pass_block_win, 80, 2, bend], [weight, 70, 1]]}
   EDGE:
     Speed bender: {means: "Wins around the corner.", like: Von Miller, traits: [[burst, 80, 1, sack_share], [bend, 85, 1], [pass_rush_win, 75, 1, pressure]]}
     Power rusher: {means: "Collapses the pocket through blockers.", like: Cameron Jordan, traits: [[size, 75, 1], [pressure, 75, 1], [stops, 65, 1]]}

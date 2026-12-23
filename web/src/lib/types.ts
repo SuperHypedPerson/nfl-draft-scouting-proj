@@ -9,6 +9,18 @@ export interface Metric {
   kind: Kind;
   low?: boolean;
   ideal?: string;
+  /** Keeps its share of the grade even while combine numbers are missing. */
+  fixed?: boolean;
+  /** The season stat behind a career average. */
+  career?: string;
+  tip: string;
+}
+
+/** Shown on the profile, never in the grade. */
+export interface Background {
+  id: string;
+  label: string;
+  low?: boolean;
   tip: string;
 }
 
@@ -45,6 +57,8 @@ export interface BoardPlayer {
   fits: Record<string, number>;
   pcts: Record<string, number>;
   change?: number;
+  /** The other position he may play, graded too. The board ranks him on the lower of the two. */
+  alt?: { pos: Pos; grade: number; coverage: number; board: number; pcts: Record<string, number> };
   /** Kickers and punters only: likely pick (past 257 means probably undrafted), and the two chances behind it. */
   slot?: number;
   draft_chance?: number;
@@ -64,6 +78,17 @@ export interface Profile extends Omit<BoardPlayer, "fits"> {
   latest_draft: number;
   jersey: string | null;
   pos_source: string | null;
+  pos_listed: string | null;
+  pos_alt: Pos | null;
+  pos_confidence: "high" | "low";
+  /** Seasons he made a first-team All-America list. Kept for linemen only. */
+  honors: number[];
+  /** A lineman who has started too rarely to grade. */
+  benched: boolean;
+  /** A grade under test, which moves nothing on the board. */
+  trial: { grade: number; coverage: number; pcts: Record<string, number> } | null;
+  /** Linemen only: starts, and how many of the team's games had a recorded lineup. */
+  starts: { season: number; starts: number; lineups: number }[];
   stars: number | null;
   recruit_grade: number | null;
   hs_year: number;
@@ -145,6 +170,24 @@ export interface SpecialistRecord {
   lasted_auc: number | null;
 }
 
+/** One test of a grade: 0.50 is a coin flip. "new" is the grade in use unless `passes` is false. */
+export interface RecordTest {
+  n: number;
+  starters: number;
+  slot: number;
+  new_before: number;
+  new_after: number;
+  old_before?: number;
+  old_after?: number;
+}
+
+export interface GradeRecord {
+  pos: Pos;
+  full: RecordTest;
+  early: RecordTest;
+  passes?: boolean;
+}
+
 export interface Meta {
   season: number;
   draft_year: number;
@@ -153,6 +196,10 @@ export interface Meta {
   nfl_through: string;
   versions: Record<string, string>;
   positions: Record<Pos, Metric[]>;
+  /** Positions where a missing input counts as this percentile. */
+  fill: Partial<Record<Pos, number>>;
+  background: Partial<Record<Pos, Background[]>>;
+  trial: Partial<Record<Pos, Metric[]>>;
   archetypes: Record<Pos, Record<string, Archetype>>;
   extra_labels: Record<string, string>;
   /** Kickers and punters are placed by draft chance, so they have no position value or trust. */
@@ -171,6 +218,8 @@ export interface Meta {
     no_reach_after: number;
   };
   model_report: (Record<string, number> & { pos: string })[];
+  record: GradeRecord[];
+  tested_class: boolean;
   specialists: SpecialistRecord[];
   test_classes: number[];
   mocks: [source: string, author: string, date: string, url: string][];

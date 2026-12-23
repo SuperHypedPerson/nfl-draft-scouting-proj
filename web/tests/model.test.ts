@@ -15,7 +15,7 @@ function bar(pos: Pos) {
   const metrics = meta.positions[pos];
   const weights = Object.fromEntries(metrics.map((m) => [m.id, m.w]));
   const { metrics: ids, rows } = reference[pos];
-  const raws = rows.map((r) => rawScore(metrics, weights, meta.availability, Object.fromEntries(ids.map((id, i) => [id, r[i]])))!);
+  const raws = rows.map((r) => rawScore(metrics, weights, meta.availability, Object.fromEntries(ids.map((id, i) => [id, r[i]])), meta.fill[pos])!);
   return { metrics, weights, raws: raws.sort((a, b) => a - b) };
 }
 
@@ -25,11 +25,24 @@ test("the weight lab's default weights give the pipeline's grades and board valu
     if (p.grade === null || Object.keys(p.pcts).some((k) => meta.positions[p.pos].find((m) => m.id === k)?.kind === "combine")) continue;
     if (!bars.has(p.pos)) bars.set(p.pos, bar(p.pos));
     const b = bars.get(p.pos)!;
-    const grade = gradeWith(rawScore(b.metrics, b.weights, meta.availability, p.pcts)!, b.raws);
+    const grade = gradeWith(rawScore(b.metrics, b.weights, meta.availability, p.pcts, meta.fill[p.pos])!, b.raws);
     assert.ok(Math.abs(grade - p.grade) < 2.5, `${p.name}: ${grade} against ${p.grade}`);
     // Kickers and punters are placed by draft chance instead.
     if (p.slot == null) assert.ok(Math.abs(boardValue(meta, p, p.grade) - p.board!) < 0.1, p.name);
   }
+});
+
+test("an unsure position ranks on the lower of its two grades", () => {
+  const unsure = now.filter((p) => p.alt);
+  assert.ok(unsure.length > 10);
+  for (const p of unsure) assert.ok(p.board! <= p.alt!.board + 0.001, p.name);
+});
+
+test("honors keep their share and a gap counts as average", () => {
+  const w = Object.fromEntries(meta.positions.OT.map((m) => [m.id, m.w]));
+  const raw = (pcts: Record<string, number>) => rawScore(meta.positions.OT, w, meta.availability, pcts, 50)!;
+  assert.ok(Math.abs(raw({ honors: 95, youth: 50, weight: 50 }) - 59) < 1e-9);
+  assert.ok(Math.abs(raw({ honors: 95 }) - raw({ honors: 95, youth: 50, weight: 50 })) < 1e-9);
 });
 
 test("targets match the pipeline for every pick of every team", () => {

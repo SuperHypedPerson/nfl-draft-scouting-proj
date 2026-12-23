@@ -31,10 +31,10 @@ function Bench({ pos, reference }: { pos: Pos; reference: Reference }) {
   const { rows, moved } = useMemo(() => {
     const players = current.filter((p) => p.pos === pos && p.grade !== null).sort((a, b) => b.grade! - a.grade!);
     const { metrics: ids, rows: past } = reference[pos];
-    const bar = past.map((r) => rawScore(metrics, weights, meta.availability, Object.fromEntries(ids.map((id, i) => [id, r[i]])))).filter((x): x is number => x !== null).sort((a, b) => a - b);
+    const bar = past.map((r) => rawScore(metrics, weights, meta.availability, Object.fromEntries(ids.map((id, i) => [id, r[i]])), meta.fill[pos])).filter((x): x is number => x !== null).sort((a, b) => a - b);
     const same = metrics.every((m) => weights[m.id] === m.w);
     const scored = players.map((p, i) => {
-      const raw = rawScore(metrics, weights, meta.availability, p.pcts);
+      const raw = rawScore(metrics, weights, meta.availability, p.pcts, meta.fill[pos]);
       return { p, was: i + 1, grade: same ? p.grade! : raw === null || !bar.length ? null : gradeWith(raw, bar) };
     });
     return { rows: scored.sort((a, b) => (b.grade ?? -1) - (a.grade ?? -1)), moved: !same };
@@ -56,7 +56,7 @@ function Bench({ pos, reference }: { pos: Pos; reference: Reference }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted">Waiting for film or the combine: {waiting.map((m) => m.label.toLowerCase()).join(", ")}.</p>
+          <p className="mt-2 text-xs text-muted">{meta.fill[pos] != null && "All-America honors keep a fixed share of the whole, next to the combine rows that are still missing. "}Waiting for {waiting.some((m) => m.kind === "film") ? "film or the combine" : "the combine"}: {waiting.map((m) => m.label.toLowerCase()).join(", ")}.</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button type="button" className={button} disabled={!moved} onClick={() => setWeights(start)}>Reset</button>
             <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { setSaved({ ...saved, [name.trim()]: weights }); setName(""); } }}>
