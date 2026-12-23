@@ -1,68 +1,93 @@
 year,round,original,owner,condition,source
-2027,1,IND,NYJ,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,1,LA,CLE,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,1,CHI,TEN,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,1,IND,NYJ,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,1,JAX,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,1,DAL,NYJ,Jets get the earlier of the Dallas and Green Bay picks,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,1,GB,DAL,Dallas keeps the later of the Dallas and Green Bay picks,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,1,LA,CLE,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,2,BUF,TEN,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,2,HOU,ARI,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,2,JAX,ATL,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,2,BUF,TEN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,3,PHI,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,3,DAL,PIT,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,3,SEA,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,3,MIN,LV,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,3,LA,KC,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,4,MIN,CAR,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,3,MIN,LV,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,3,PHI,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,3,SEA,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,4,BAL,ARI,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,4,CHI,TEN,,https://www.tankathon.com/nfl/mock-draft
 2027,4,DAL,GB,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,4,KC,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,4,MIN,CAR,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,4,NYG,CLE,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,4,PIT,DAL,,https://www.tankathon.com/nfl/mock-draft
 2027,4,SEA,CLE,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,4,SF,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,4,BAL,ARI,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,4,KC,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,4,CHI,TEN,,https://www.tankathon.com/nfl/mock-draft
-2027,4,PIT,DAL,,https://www.tankathon.com/nfl/mock-draft
-2027,5,DAL,PIT,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,PIT,MIA,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,CHI,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,NYG,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,BAL,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,ATL,CHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,5,ARI,BAL,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,ATL,CHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,BAL,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,5,CAR,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,5,KC,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,DAL,PIT,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,5,HOU,CLE,,https://github.com/nflverse/nflverse-data/releases/tag/trades
-2027,6,SF,KC,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,NYJ,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,GB,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,NO,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,CLE,HOU,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,LAC,NO,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,KC,NYJ,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,KC,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,NYG,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,PIT,MIA,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,5,TEN,BUF,,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,6,ARI,HOU,,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
 2027,6,ATL,KC,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,JAX,NYG,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,IND,BUF,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,HOU,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,MIN,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,SEA,LAC,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,6,BAL,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,PIT,DAL,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,PHI,NYJ,Conditional,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,6,DAL,PIT,Conditional,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,LA,LAC,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,NO,DEN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,PHI,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,BAL,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,CLE,HOU,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,DAL,PIT,,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,6,HOU,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,IND,BUF,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,JAX,NYG,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,KC,LV,"Kansas City's pick was conditional when it went to the Jets, who sent it on",https://www.raiders.com/news/raiders-acquire-2027-sixth-round-pick-from-new-york-jets-jordan-meredith-nfl-2026-roster-transactions
+2027,6,LAC,NO,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,NO,NE,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,NYJ,MIN,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,SEA,LAC,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,6,SF,NYJ,By way of Kansas City,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,7,BUF,KC,By way of Indianapolis,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
 2027,7,DAL,PHI,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,LV,BUF,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,SF,HOU,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,IND,KC,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,KC,SF,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,MIN,NYJ,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,7,HOU,CLE,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,BUF,IND,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,NE,HOU,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,7,KC,SF,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,7,LA,LAC,,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,7,LAC,DET,"By way of Houston. It was conditional, and the condition appears to have been met",https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,7,LV,BUF,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,7,MIA,PIT,,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,ATL,SEA,Conditional,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,7,MIN,ATL,By way of the Jets and Kansas City. Trackers disagree on whether this is the Vikings' or the Jets' pick,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,7,NE,DAL,By way of Houston,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,7,NO,DEN,,https://en.wikipedia.org/wiki/2027_NFL_draft
 2027,7,NYG,MIA,Conditional,https://en.wikipedia.org/wiki/2027_NFL_draft
-2027,7,LAC,HOU,Conditional,https://en.wikipedia.org/wiki/2027_NFL_draft
+2027,7,PHI,NE,By way of Minnesota,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2027,7,SF,ARI,By way of Houston,https://www.prosportstransactions.com/football/DraftTrades/Years/2027.htm
+2028,1,CHI,TEN,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,1,NE,PHI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,2,BAL,PHI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,2,DAL,PIT,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,2,LA,CLE,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,5,JAX,ATL,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,5,SEA,IND,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,5,TEN,CHI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,ARI,JAX,Goes to New Orleans instead if Jacksonville gets no 2027 sixth-round pick to send,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,BAL,ATL,Conditional. Baltimore may send the Kansas City pick instead,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,CAR,LAC,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,DET,NYJ,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,GB,PIT,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,HOU,NO,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,JAX,GB,By way of Miami,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,KC,BAL,"Conditional, terms not public",https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,MIA,NE,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,6,NO,DAL,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,BAL,ARI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,CLE,LA,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,DAL,NO,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,GB,LA,,https://www.profootballrumors.com/2026/08/2026-nfl-trades
+2028,7,JAX,ARI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,KC,NYG,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,NE,NO,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,NO,ARI,By way of Houston and New England,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,NYG,BAL,,https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,NYJ,LAC,"Conditional, terms not public",https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2028,7,SEA,NYJ,"Conditional, terms not public",https://www.prosportstransactions.com/football/DraftTrades/Years/2028.htm
+2029,2,JAX,PHI,,https://www.prosportstransactions.com/football/DraftTrades/Years/2029.htm
+2029,3,LA,CLE,Becomes a first-round pick if the Rams trade Myles Garrett to an AFC North team before the 2029 draft,https://www.cbssports.com/nfl/news/browns-bonus-first-round-pick-rams-unusual-clause-myles-garrett-deal/
+2029,7,LV,NYJ,,https://www.prosportstransactions.com/football/DraftTrades/Years/2029.htm
+2029,7,NE,MIA,,https://www.prosportstransactions.com/football/DraftTrades/Years/2029.htm

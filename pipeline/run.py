@@ -362,7 +362,8 @@ def main():
     # Teams
     table = teams.standings(season)
     coaches = {y: teams.standings(y)["coach"] for y in range(season - 2, season + 1)}
-    picks = teams.ledger(table["order"])
+    picks = teams.ledger(table["order"], year)
+    later = teams.future([year + 1, year + 2])
     nfl_players = teams.roster(season)
     need = teams.needs(nfl_players, tcfg, season)
     fits = {}
@@ -417,7 +418,8 @@ def main():
                 pk["targets"] += sorted((o for o in opts if o["label"] == "Trade up"), key=lambda o: -o["score"])[:2]
         w, l, d = table["record"][t]
         team_out.append({"abbr": t, "name": teams.NAMES[t], "record": f"{w}-{l}" + (f"-{d}" if d else ""), "coach": table["coach"][t],
-                         "needs": {pos: need[t, pos] for pos in pos_cfg}, "demand": {pos: want[t, pos] for pos in pos_cfg}, "picks": mine})
+                         "needs": {pos: need[t, pos] for pos in pos_cfg}, "demand": {pos: want[t, pos] for pos in pos_cfg}, "picks": mine,
+                         "future": later[t]})
 
     # Export
     if OUT.exists():

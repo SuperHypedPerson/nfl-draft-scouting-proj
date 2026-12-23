@@ -26,7 +26,7 @@ python -m pytest tests
 | Folder | What it holds |
 |---|---|
 | `config/` | Every weight, archetype and team setting. Change a number here, not in code. `compare.yaml` holds trial and retired grades |
-| `data/` | Hand-entered facts with sources: mock drafts, draft declarations, traded picks, All-America linemen, checked positions |
+| `data/` | Hand-entered facts with sources: mock drafts, draft declarations, traded and compensatory picks, All-America linemen, checked positions |
 | `pipeline/` | Downloads, scores and writes the files the app reads |
 | `web/` | The app (Next.js, TypeScript, Tailwind) |
 | `docs/` | [Data audit](docs/data-audit.md), [data model](docs/data-model.md), [model report](docs/model-report.md) |
@@ -40,7 +40,10 @@ python -m pytest tests
   other source. `also` names a second position, if he plays both.
 - **All-America teams:** add each December's first-team offensive linemen to `data/honors.csv`. The pipeline names any row it
   cannot match.
-- **Trades:** add rows to `data/pick_trades.csv`.
+- **Trades:** add rows to `data/pick_trades.csv`, one per pick, naming the team that holds it now. Where a trade gives a team
+  the better or worse of two picks, use `data/pick_swaps.csv`, so the owner follows the standings.
+- **Compensatory picks:** `data/comp_picks.csv` holds projections. When the NFL announces the real ones in March, replace the
+  `projected` rows with them and set `kind` to `awarded`.
 
 ## Credits
 

@@ -1,4 +1,5 @@
 import csv
+from collections import Counter
 
 import pytest
 
@@ -6,7 +7,7 @@ from pipeline.line import regular
 from pipeline.players import add_positions, draft_window, norm, tackle_shares
 from pipeline.score import archetype_fits, percentile, raw_score
 from pipeline.sources import ROOT, config
-from pipeline.teams import TEAMS, available, label, ledger, target_score
+from pipeline.teams import TEAMS, available, future, label, ledger, target_score
 
 POS = config("positions")["positions"]
 ARCH = config("archetypes")["archetypes"]
@@ -130,15 +131,44 @@ def test_label_order():
 def test_ledger_and_the_dallas_green_bay_swap():
     for a, b in (("DAL", "GB"), ("GB", "DAL")):
         order = [a, b, *[t for t in TEAMS if t not in (a, b)]]
-        picks = ledger(order)
-        assert len(picks) == 224 and {p["owner"] for p in picks} <= set(TEAMS)
+        picks = ledger(order, 2027)
+        assert {p["owner"] for p in picks} <= set(TEAMS) and [p["overall"] for p in picks] == list(range(1, len(picks) + 1))
+        assert sum(not p["comp"] for p in picks) == 224
         assert picks[0]["owner"] == "NYJ" and picks[1]["owner"] == "DAL"
 
 
+def rows(name):
+    with open(ROOT / "data" / name) as f:
+        return list(csv.DictReader(f))
+
+
 def test_trades_name_real_teams():
-    with open(ROOT / "data" / "pick_trades.csv") as f:
-        for r in csv.DictReader(f):
-            assert r["original"] in TEAMS and r["owner"] in TEAMS and r["source"].startswith("http")
+    trades, swaps = rows("pick_trades.csv"), rows("pick_swaps.csv")
+    for r in trades + rows("comp_picks.csv"):
+        assert r["original"] in TEAMS and r["owner"] in TEAMS and r["source"].startswith("http")
+    moved = [(r["year"], r["round"], r["original"]) for r in trades]
+    for r in swaps:
+        assert {*r["teams"].split(), r["earlier"], r["later"]} <= set(TEAMS) and r["source"].startswith("http")
+        moved += [(r["year"], r["round"], t) for t in r["teams"].split()]
+    assert len(moved) == len(set(moved)), "a pick is listed twice"
+
+
+def test_compensatory_picks_follow_the_league_rules():
+    comp = rows("comp_picks.csv")
+    assert all(3 <= int(r["round"]) <= 7 for r in comp)
+    for year in {r["year"] for r in comp}:
+        normal = Counter(r["original"] for r in comp if r["year"] == year and r["kind"] != "special")
+        assert sum(normal.values()) <= 32 and max(normal.values(), default=0) <= 4
+    third = [p for p in ledger(TEAMS, 2027) if p["round"] == 3]
+    assert [bool(p["comp"]) for p in third] == [False] * 32 + [True] * (len(third) - 32) and third[-1]["comp"] == "special"
+
+
+def test_later_drafts_account_for_every_pick():
+    later = future([2028, 2029])
+    for i in (0, 1):
+        assert sum(len(t[i]["owned"]) for t in later.values()) == len(ledger(TEAMS, 2028 + i))
+    assert any(p["original"] == "NE" and p["round"] == 1 for p in later["PHI"][0]["owned"])
+    assert any(p["owner"] == "PHI" and p["round"] == 1 for p in later["NE"][0]["sent"])
 
 
 def test_draft_stock_never_enters_the_grade():
