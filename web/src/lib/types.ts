@@ -130,13 +130,20 @@ export interface Target {
   value: number;
 }
 
-export interface Pick {
+/** A pick in a later draft. There is no order yet, so it has no number. */
+export interface FuturePick {
   round: number;
-  overall: number;
   original: string;
   owner: string;
+  /** Empty for a regular pick. "special" is the extra third-round pick for losing a minority coach or executive. */
+  comp: "" | "projected" | "awarded" | "special";
+  /** Who the team lost to earn a compensatory pick, where that is clear. */
+  player: string;
   note: string;
   source: string;
+}
+export interface Pick extends FuturePick {
+  overall: number;
   targets: Target[];
 }
 
@@ -148,6 +155,7 @@ export interface Team {
   needs: Record<Pos, Need>;
   demand: Record<Pos, { shares: Record<string, number>; provisional: boolean; seasons: number; signed: string[] }>;
   picks: Pick[];
+  future: { year: number; owned: FuturePick[]; sent: FuturePick[] }[];
 }
 
 /** What the league did with kickers or punters, and how the grade did against it. */
