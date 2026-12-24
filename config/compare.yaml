@@ -1,0 +1,46 @@
+# Models that do not set the board, kept so the backtest can compare them (docs/model-report.md).
+# trial:    shown on the profile as a "Trial grade" until it passes the release rules
+# replaced: what these positions used before, on the same scale
+trial:
+  CB:
+    - {id: career_pd, label: "Passes defended per game, career", w: 21, group: skill, kind: direct, career: pd_pg, tip: "All college seasons where they were recorded, weighted by games. High is good."}
+    - {id: career_solo, label: "Share of team solo tackles, career", w: 8, group: skill, kind: direct, career: solo_share, tip: "Over his college career. High is good."}
+    - {id: recruiting, label: "Recruiting rating", w: 10, group: experience, kind: direct, tip: "How highly he was rated in high school. High is good."}
+    - {id: youth, label: Youth, w: 21, group: experience, kind: direct, low: true, tip: "Years since high school. A longer bar means younger."}
+    - {id: size, label: Height and weight, w: 10, group: size, kind: direct, tip: "Compared with drafted players at his position."}
+    - {id: bend, label: Agility, w: 12, group: athletic, kind: combine, tip: "3-cone drill and short shuttle. Arrives in March."}
+    - {id: speed, label: Speed for his weight, w: 13, group: athletic, kind: combine, tip: "40-yard dash adjusted for weight. Arrives in March."}
+    - {id: burst, label: Jumps, w: 5, group: athletic, kind: combine, tip: "Vertical and broad jump. Arrives in March."}
+  S:
+    - {id: career_pd, label: "Passes defended per game, career", w: 25, group: skill, kind: direct, career: pd_pg, tip: "All college seasons where they were recorded, weighted by games. High is good."}
+    - {id: career_ball, label: "Interceptions and passes defended, career", w: 10, group: skill, kind: direct, career: ball_pg, tip: "Per game over his college career, interceptions count double. High is good."}
+    - {id: career_solo, label: "Share of team solo tackles, career", w: 15, group: skill, kind: direct, career: solo_share, tip: "Over his college career. High is good."}
+    - {id: youth, label: Youth, w: 15, group: experience, kind: direct, low: true, tip: "Years since high school. A longer bar means younger."}
+    - {id: size, label: Height and weight, w: 5, group: size, kind: direct, tip: "Compared with drafted players at his position."}
+    - {id: bend, label: Agility, w: 15, group: athletic, kind: combine, tip: "3-cone drill and short shuttle. Arrives in March."}
+    - {id: speed, label: Speed for his weight, w: 5, group: athletic, kind: combine, tip: "40-yard dash adjusted for weight. Arrives in March."}
+    - {id: burst, label: Jumps, w: 10, group: athletic, kind: combine, tip: "Vertical and broad jump. Arrives in March."}
+replaced:
+  OT:
+    - {id: pass_block_win, label: Pass-block wins, w: 22, group: skill, kind: film, tip: "Film only. Free data does not grade blocks."}
+    - {id: team_sack_rate, label: Team pass protection, w: 14, group: skill, kind: proxy, low: true, ideal: Pressure rate allowed, tip: "Sacks per dropback allowed by the whole line. A longer bar means fewer."}
+    - {id: team_line_yards, label: Team line yards, w: 14, group: skill, kind: proxy, ideal: Run blocking, tip: "Rushing yards credited to the whole line per carry. High is good."}
+    - {id: true_pass_set, label: Wins on true pass sets, w: 10, group: skill, kind: film, tip: "Film only."}
+    - {id: size, label: Height and weight, w: 10, group: size, kind: proxy, ideal: "Arm length, height, weight", tip: "Compared with drafted players at his position. Arm length arrives at the combine."}
+    - {id: athletic, label: Athletic composite, w: 10, group: athletic, kind: combine, tip: "Position-weighted combine testing. Arrives in March."}
+    - {id: starts, label: Recent starts, w: 8, group: experience, kind: direct, ref: scale, tip: "Starts over the last two seasons, out of 26. High is good."}
+    - {id: youth, label: Youth, w: 5, group: experience, kind: proxy, low: true, ideal: Age, tip: "Years since high school. A longer bar means younger."}
+    - {id: penalties, label: Penalty avoidance, w: 4, group: skill, kind: direct, low: true, tip: "Penalties per game. A longer bar means fewer."}
+    - {id: side_experience, label: Left and right side experience, w: 3, group: experience, kind: film, tip: "Film only. Rosters do not say which side he played."}
+  IOL:
+    - {id: team_line_yards, label: Team line yards, w: 22, group: skill, kind: proxy, ideal: Run blocking, tip: "Rushing yards credited to the whole line per carry. High is good."}
+    - {id: pass_block_win, label: Pass-block wins, w: 18, group: skill, kind: film, tip: "Film only. Free data does not grade blocks."}
+    - {id: team_sack_rate, label: Team pass protection, w: 10, group: skill, kind: proxy, low: true, ideal: Pressure rate allowed, tip: "Sacks per dropback allowed by the whole line. A longer bar means fewer."}
+    - {id: starts, label: Recent starts, w: 10, group: experience, kind: direct, ref: scale, tip: "Starts over the last two seasons, out of 26. High is good."}
+    - {id: athletic, label: Athletic composite, w: 10, group: athletic, kind: combine, tip: "Position-weighted combine testing. Arrives in March."}
+    - {id: size, label: Height and weight, w: 9, group: size, kind: proxy, ideal: "Weight, height, arm length", tip: "Compared with drafted players at his position. Arm length arrives at the combine."}
+    - {id: scheme_range, label: Zone and gap range, w: 6, group: skill, kind: film, tip: "Film only."}
+    - {id: position_range, label: Positions played, w: 6, group: experience, kind: film, tip: "Film only. Rosters do not say which spot he played."}
+    - {id: youth, label: Youth, w: 5, group: experience, kind: proxy, low: true, ideal: Age, tip: "Years since high school. A longer bar means younger."}
+    - {id: penalties, label: Penalty avoidance, w: 4, group: skill, kind: direct, low: true, tip: "Penalties per game. A longer bar means fewer."}
+fill: {CB: 50, S: 50}

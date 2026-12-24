@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wght.css";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fafaf9, #0f1115);
+  --card: light-dark(#ffffff, #171a20);
+  --ink: light-dark(#1b1d22, #eceef2);
+  --muted: light-dark(#565b66, #a3a9b6);
+  --line: light-dark(#e3e3e0, #2a2e37);
+  --wash: light-dark(#f1f1ee, #20242c);
+  --track: light-dark(#e6e6e3, #2a2e37);
+
+  /* Grades: one slate ramp, always with the number on it. Strong grades stand out most in both themes. */
+  --g1: light-dark(#eceef1, #232830);
+  --g2: light-dark(#d3d8e0, #323a46);
+  --g3: light-dark(#a9b2c0, #4a5566);
+  --g4: light-dark(#4d5a6e, #a9b4c6);
+  --g5: light-dark(#1f2937, #e8edf5);
+  --g-low: light-dark(#1b1d22, #eceef2);
+  --g-high: light-dark(#ffffff, #12151a);
+
+  /* Position families: fills carry white text, marks sit on the page. */
+  --qb: #b4235a;
+  --skill: #c2410c;
+  --line-o: #15803d;
+  --front: #6d28d9;
+  --lb: #1d4ed8;
+  --db: #0e7490;
+  --st: #80580c;
+  --qb-m: light-dark(#b4235a, #e0487f);
+  --skill-m: light-dark(#c2410c, #e0672f);
+  --line-o-m: light-dark(#15803d, #2fa35a);
+  --front-m: light-dark(#6d28d9, #9a6bf0);
+  --lb-m: light-dark(#1d4ed8, #5583f0);
+  --db-m: light-dark(#0e7490, #1e9db8);
+  --st-m: light-dark(#80580c, #c2922e);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-track: var(--track);
+  --radius-lg: 8px;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  button,
+  select,
+  summary,
+  input[type="range"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--lb-m);
+    outline-offset: 2px;
+  }
+  [data-tip] {
+    cursor: help;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+.hatched {
+  background-image: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
