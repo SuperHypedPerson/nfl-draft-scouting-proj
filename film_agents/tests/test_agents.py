@@ -3,6 +3,7 @@ import json
 import pytest
 
 from film_agents import config, finder, pipeline, players, report, secondary, verify
+from film_agents.__main__ import queue
 from film_agents.analyst import (
     Note, Play, analyse, batches, hide_number, parse_clock, scan, scan_window,
 )
@@ -88,6 +89,16 @@ def test_player_id_cannot_leave_the_folder():
         players.load("../secret")
     with pytest.raises(ValueError):
         report.path("../secret")
+
+
+def test_queue_skips_kickers_and_puts_unstudied_first():
+    folder = config.DATA / "players"
+    folder.mkdir(parents=True)
+    for i, pos in (("1", "QB"), ("2", "K"), ("3", "CB"), ("4", "WR")):
+        (folder / f"{i}.json").write_text(json.dumps({**RECORD, "id": i, "pos": pos}))
+    (config.DATA / "board.json").write_text(json.dumps({"players": [{"id": i} for i in "1243"]}))
+    report.save(report.finish(report.load("1"), "QB"))
+    assert queue(5) == ["4", "3", "1"]
 
 
 # --- finding film ------------------------------------------------------------

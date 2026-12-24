@@ -42,7 +42,10 @@ def check(_args) -> int:
 
 def queue(limit: int) -> list[str]:
     """Players never studied first, then the ones studied longest ago."""
-    ids = [p.stem for p in (config.DATA / "players").glob("*.json")]
+    ids = [
+        p.stem for p in (config.DATA / "players").glob("*.json")
+        if json.loads(p.read_text())["pos"] in POSITIONS  # kickers and punters have no analyst
+    ]
     board = config.DATA / "board.json"
     rank: dict[str, int] = {}
     if board.exists():
